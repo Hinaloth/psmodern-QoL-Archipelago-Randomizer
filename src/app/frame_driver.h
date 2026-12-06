@@ -79,6 +79,26 @@ struct MapEvent {
     bool operator==(const MapEvent&) const = default;
 };
 
+// A layer over a seed's session (the Archipelago client, ap/): the driver
+// calls it where it calls the session, and nowhere else.
+class SeedLayer {
+public:
+    virtual ~SeedLayer()=default;
+    // Every frame: notes to show, appended to `notes`.
+    virtual void frame(bool portuguese,std::vector<std::string>& notes)=0;
+    // At the free-exploration wait, after the session's own service when it
+    // called nothing: what to give, as the session's results.
+    virtual rando::Session::Result service(rando::Ram& ram,bool portuguese,std::uint64_t frame)=0;
+    // 00:279F is about to add `item` for the code returning to `back`. True:
+    // the add is skipped (the driver returns to `back`).
+    virtual bool adding(rando::Ram& ram,std::uint16_t back,std::uint8_t item)=0;
+    // 00:2BE6 with a sale chosen: the row's item byte (its image offset when
+    // the row is in the cartridge) and the item.
+    virtual void shop_choice(std::optional<std::uint32_t> row,std::uint8_t item)=0;
+    // The ending began (01:45DD).
+    virtual void ending()=0;
+};
+
 class FrameDriver {
 public:
     // original_only: recording mode (the original game, no options, no host
@@ -206,12 +226,15 @@ public:
     // short notices, shown once the game's own windows are done.
     void set_randomizer(std::shared_ptr<rando::Session> session) { rando_=std::move(session); }
     bool randomized() const { return bool(rando_); }
+    // A layer over the session (needs the session); see SeedLayer.
+    void set_seed_layer(std::shared_ptr<SeedLayer> layer) { layer_=std::move(layer); }
     // The notice to show over the picture now, if any. A hint stays until a
     // fresh press of button 1 or 2, which the game does not receive.
     const std::optional<std::string>& rando_notice() const { return rando_current_; }
     bool rando_notice_waits() const { return rando_current_ && rando_sticky_; }
 private:
     std::shared_ptr<rando::Session> rando_;
+    std::shared_ptr<SeedLayer> layer_;
     bool rando_call_=false;
     Z80 rando_caller_{};
     std::uint16_t rando_return_=0;

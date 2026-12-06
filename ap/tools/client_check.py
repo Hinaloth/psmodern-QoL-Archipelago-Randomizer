@@ -104,8 +104,9 @@ def main() -> int:
                         address = items.BASE_ID + entry.id
                         if address in placed:
                             item, owner = placed[address][:2]
+                            kept = entry.kind in locations.KEPT_IN_PLACE
                             c = content_of(SimpleNamespace(name=id_to_name[item])) \
-                                if owner == player and not remote else (0, 0, 0, 0)
+                                if owner == player and (not remote or kept) else (0, 0, 0, 0)
                             want = (c[0], c[1], c[2], 1) + ((c[3],) if c[3] else ())
                         else:
                             want = (entry.item, entry.money, int(entry.companion), 0)

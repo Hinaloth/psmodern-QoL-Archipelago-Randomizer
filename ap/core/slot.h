@@ -19,7 +19,7 @@ namespace psmodern::ap {
 inline constexpr std::int64_t base_id=0x50530000;
 inline constexpr std::int64_t companion_offset=0x100, nothing_offset=0x101, money_offset=0x10000, xp_offset=0x20000;
 // The slot data's format (data.py FORMAT), raised when its meaning changes.
-inline constexpr int slot_format=1;
+inline constexpr int slot_format=2;   // 2: gifts, buried items and shops hold only the slot's own items
 inline constexpr const char* game_name="Phantasy Star (PSModern)";
 
 // The catalog written as the apworld's data (data.py without its header),
@@ -51,9 +51,11 @@ struct Scouted {
 };
 // The slot as the randomizer's placement: each scouted location (keyed by
 // catalog ID) holds the slot's own item, or nothing when the item is another
-// player's or when every item comes from the server (Remote Items); the
-// locations the slot does not have keep their original content. The same
-// file the apworld writes (placement.py placement_text).
+// player's or, with Remote Items, when the location is a chest, a money chest,
+// a fight reward, a person or a join (gifts, buried items and shop slots hold
+// only the slot's own items and keep them in place); the locations the slot
+// does not have keep their original content. The same file the apworld
+// writes (placement.py placement_text).
 rando::Placement build_placement(const rando::Catalog& catalog, const Slot& slot,
                                  const std::map<std::uint16_t,Scouted>& scouted, int own_player);
 

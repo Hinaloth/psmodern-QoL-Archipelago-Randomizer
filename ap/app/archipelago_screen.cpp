@@ -24,7 +24,7 @@ char32_t code_point(const std::string& glyph) {
 // The connection's messages in Portuguese; a message with a detail after
 // ": " is matched by what comes before it.
 std::string portuguese(const std::string& english) {
-    static const std::array<std::pair<const char*,const char*>,14> table{{
+    static const std::array<std::pair<const char*,const char*>,15> table{{
         {"The server has no slot of that name.","O servidor não tem um slot com esse nome."},
         {"That slot is not a PSModern slot.","Esse slot não é de PSModern."},
         {"The password is wrong.","A senha está errada."},
@@ -39,30 +39,39 @@ std::string portuguese(const std::string& english) {
         {"The slot's","Os ajustes do slot são desconhecidos."},
         {"The server sent a location this build does not know.","O servidor enviou um local que esta versão não conhece."},
         {"The slot's folder cannot be written","A pasta do slot não pode ser gravada."},
+        {"The last slot's folder cannot be read.","A pasta do último slot não pode ser lida."},
     }};
     for(const auto& [en,pt]:table) if(english.rfind(en,0)==0) return pt;
     return english;
 }
 }
 
-void ArchipelagoScreen::open(const std::filesystem::path& root, bool show_folder) {
+void ArchipelagoScreen::open(const std::filesystem::path& root, bool show_folder, const std::filesystem::path& certificates) {
     visible_=true; armed_=false; show_folder_=show_folder; missing_=false;
-    root_=root; connection_.reset(); status_.clear();
+    root_=root; certificates_=certificates; connection_.reset(); ready_.reset(); status_.clear(); last_.reset();
     fields_[server]=default_server; fields_[slot].clear(); fields_[password].clear();
     std::ifstream in(root_/"last-connection.txt");
+    Last last;
     for(std::string line;std::getline(in,line);) {
         while(!line.empty() && line.back()=='\r') line.pop_back();
-        if(line.rfind("server ",0)==0) fields_[server]=line.substr(7);
-        else if(line.rfind("slot ",0)==0) fields_[slot]=line.substr(5);
+        if(line.rfind("server ",0)==0) fields_[server]=last.server=line.substr(7);
+        else if(line.rfind("slot ",0)==0) fields_[slot]=last.slot=line.substr(5);
+        else if(line.rfind("folder ",0)==0) last.folder=line.substr(7);
     }
+    std::error_code error;
+    if(!last.folder.empty() && std::filesystem::exists(last.folder/"placement.txt",error) &&
+       std::filesystem::exists(last.folder/"state.txt",error))
+        last_=std::move(last);
     selected_=fields_[slot].empty() ? slot : connect;
 }
 
-void ArchipelagoScreen::remember() const {
+void ArchipelagoScreen::remember(const std::filesystem::path& slot_folder) const {
     std::error_code error;
     std::filesystem::create_directories(root_,error);
     std::ofstream out(root_/"last-connection.txt",std::ios::trunc);
     out<<"server "<<fields_[server]<<"\nslot "<<fields_[slot]<<"\n";
+    if(!slot_folder.empty()) out<<"folder "<<slot_folder.string()<<"\n";
+    else if(last_ && last_->server==fields_[server] && last_->slot==fields_[slot]) out<<"folder "<<last_->folder.string()<<"\n";
 }
 
 void ArchipelagoScreen::text(const std::string& typed) {
@@ -94,29 +103,57 @@ void ArchipelagoScreen::erase() {
     }
 }
 
-void ArchipelagoScreen::start(const rando::Catalog& catalog, const std::filesystem::path& certificates) {
+void ArchipelagoScreen::start(const rando::Catalog& catalog) {
     remember();
     ConnectionOptions options;
     options.server=fields_[server];
     options.slot=fields_[slot];
     options.password=fields_[password];
     options.root=root_;
-    options.certificates=certificates;
+    options.certificates=certificates_;
     options.uuid_file=root_/"uuid";
     status_.clear();
     connection_=std::make_shared<Connection>(std::move(options),catalog);
 }
 
-std::shared_ptr<Connection> ArchipelagoScreen::take() {
+std::shared_ptr<SlotStart> ArchipelagoScreen::take() {
     visible_=false;
-    return std::exchange(connection_,nullptr);
+    connection_.reset();
+    return std::exchange(ready_,nullptr);
+}
+
+// The last slot's start from its folder: the settings its placement was
+// written with, the delivery its state keeps.
+static std::shared_ptr<SlotStart> offline_start(const std::filesystem::path& folder, const std::string& server,
+                                                const std::string& slot, const std::string& password,
+                                                const std::filesystem::path& certificates, const std::filesystem::path& root) {
+    std::ifstream in(folder/"placement.txt");
+    std::optional<rando::Settings> settings;
+    for(std::string line;std::getline(in,line);) {
+        while(!line.empty() && line.back()=='\r') line.pop_back();
+        if(line.rfind("settings ",0)==0) { settings=rando::Settings::parse(line.substr(9)); break; }
+    }
+    const auto state=SlotState::load(folder/"state.txt");
+    if(!settings || !state) return nullptr;
+    auto start=std::make_shared<SlotStart>();
+    start->folder=folder;
+    start->settings=*settings;
+    start->delivery=state->delivery;
+    start->server=server; start->slot=slot; start->password=password;
+    start->certificates=certificates;
+    start->uuid_file=root/"uuid";
+    return start;
 }
 
 ArchipelagoScreen::Result ArchipelagoScreen::update(const app::MenuInput& input) {
     if(!visible_) return Result::none;
     if(connection_) {
         connection_->poll();
-        if(connection_->phase()==Connection::Phase::ready) return Result::ready;
+        if(connection_->phase()==Connection::Phase::ready) {
+            ready_=std::make_shared<SlotStart>(connection_->start());
+            remember(ready_->folder);
+            return Result::ready;
+        }
         if(connection_->phase()==Connection::Phase::failed) { status_=connection_->error(); connection_.reset(); }
     }
     if(!input.focused) { armed_=false; return Result::none; }
@@ -139,6 +176,11 @@ ArchipelagoScreen::Result ArchipelagoScreen::update(const app::MenuInput& input)
     case connect:
         if(fields_[server].empty() || fields_[slot].empty()) { missing_=true; return Result::none; }
         return Result::connect;
+    case offline:
+        if(!last_) return Result::none;
+        ready_=offline_start(last_->folder,last_->server,last_->slot,fields_[password],certificates_,root_);
+        if(!ready_) { status_="The last slot's folder cannot be read."; return Result::none; }
+        return Result::offline;
     case folder: return Result::open_folder;
     case back: visible_=false; return Result::back;
     default: return Result::none;
@@ -156,6 +198,7 @@ void ArchipelagoScreen::render(std::span<std::uint32_t> pixels, app::Language la
         br ? "Nome do slot" : "Slot name",
         br ? "Senha" : "Password",
         br ? "Conectar" : "Connect",
+        br ? "Jogar offline (último slot)" : "Play offline (last slot)",
         br ? "Abrir pasta dos slots" : "Open slots folder",
         br ? "Voltar" : "Back"};
     int y=28;
@@ -182,10 +225,16 @@ void ArchipelagoScreen::render(std::span<std::uint32_t> pixels, app::Language la
     if(connection_)
         status=connection_->phase()==Connection::Phase::scouting ? (br ? "Lendo os locais do slot..." : "Reading the slot's locations...") :
                                                                    (br ? "Conectando... (Esc cancela)" : "Connecting... (Esc cancels)");
-    else if(!status_.empty()) { status=br ? portuguese(status_) : status_; colour=retro::gold; }
+    else if(!status_.empty()) {
+        status=br ? portuguese(status_) : status_;
+        if(last_) status+=br ? " Você pode jogar offline." : " You can play offline.";
+        colour=retro::gold;
+    }
     else if(missing_) status=br ? "Digite o servidor e o nome do slot." : "Type the server and the slot name.";
     else if(selected_<=password) status=br ? "Digite no teclado; Ctrl+V cola." : "Type on the keyboard; Ctrl+V pastes.";
-    else status=br ? "Itens de outros jogos ainda não chegam." : "Items from other games do not arrive yet.";
+    else if(selected_==offline)
+        status=br ? "Locais e itens esperam no disco até o servidor voltar." : "Checks and items wait on disk until the server is back.";
+    else status=br ? "O jogo reconecta sozinho se a conexão cair." : "The game reconnects by itself if the link drops.";
     int line_y=y+8;
     for(const auto& line:retro::wrap(status,228)) { retro::text(pixels,14,line_y,line,colour); line_y+=11; }
 }

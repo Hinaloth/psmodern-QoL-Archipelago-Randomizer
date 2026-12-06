@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// An Archipelago slot inside the running game (steps 3 and 4), without any
+// networking: which of the slot's locations the player has found, and the
+// delivery of received items.
+//
+// Finding a location:
+// - chests, money chests and fight rewards: the object's done flag (the word
+//   in its record) reads FFh;
+// - people (NPC checks) and joins: the byte the catalog names, as the
+//   randomizer's session reads it;
+// - story gifts and buried items: the game adds their item with 00:279F (a
+//   buried item returning to 00:28C2, a gift from anywhere but a chest or a
+//   shop list); the location is the slot's unfound gift (or buried item)
+//   holding that item. These locations only ever hold this slot's own items
+//   (the apworld's rule), so the item names the location; when two hold the
+//   same item, either is right to send first.
+// - shop slots: the row chosen at 00:2BE6 (its image offset), confirmed when
+//   the shop list adds the item (00:279F returning to 00:2C22). Shop slots
+//   also hold only this slot's own items.
+//
+// Delivering: the save counts the received items it has been given (two
+// bytes at 00:C6D9, in the save's free tail), so the items after that count
+// are delivered one per exploration wait: an item into the bag (waiting while
+// the bag is full, with the randomizer's "Bag full" note), meseta into the
+// purse, experience to the party (levels at once, then the game's refresh),
+// a Progressive Companion as the ALLY item, which the randomizer's session
+// turns into the next companion. With Remote Items the slot's own gifts,
+// buried items and shop slots stay in place, so the server's copies of those
+// are counted without being given again.
+#pragma once
+#include "ap/core/state.h"
+#include "rando/session.h"
+#include <array>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace psmodern::ap {
+namespace save_tail {
+inline constexpr std::uint16_t received=0xC6D9;   // 2 bytes, little-endian: received items given to this save
+}
+
+class Game {
+public:
+    // catalog and image: the English cartridge's when present (as the
+    // randomizer's session). names_pt: the Brazilian cartridge's item names.
+    Game(rando::Catalog catalog, rando::Placement placement, Delivery delivery, int player,
+         std::span<const std::uint8_t> image, const std::array<std::string,65>* names_pt=nullptr);
+
+    // 00:279F is about to add `item`, returning to `back`. The location it
+    // finds, if any (not yet in `state`), and whether the add is to be skipped
+    // (an item number of 0 is never added).
+    struct Add { std::optional<std::uint16_t> location; bool skip=false; };
+    Add adding(std::uint16_t back, std::uint8_t item, const SlotState& state);
+    // 00:2BE6: the chosen shop row's item byte, as an image offset when the
+    // row is in the cartridge.
+    void shop_choice(std::optional<std::uint32_t> row, std::uint8_t item);
+    // The slot's locations the RAM shows done and `state` does not have yet,
+    // and those adding() found since the last call.
+    std::vector<std::uint16_t> found(const rando::Ram& ram, const SlotState& state);
+
+    // At an exploration wait: delivers the next received item, if any.
+    rando::Session::Result deliver(rando::Ram& ram, const SlotState& state, bool portuguese, std::uint64_t frame);
+    // How many received items this save has been given.
+    static unsigned given(const rando::Ram& ram);
+
+    // Names for notes: one of this game's items (by AP ID), in English or Portuguese.
+    std::string item_name(std::int64_t item, bool portuguese) const;
+    const rando::Catalog& catalog() const { return catalog_; }
+    const rando::Placement& placement() const { return placement_; }
+    bool in_slot(std::uint16_t location) const;
+    // Whether a received item came from one of this slot's locations that
+    // keep their own item in place (Remote Items: gifts, buried items, shops).
+    bool kept_in_place(const ReceivedItem& r) const;
+private:
+    std::optional<std::size_t> index_of(std::uint16_t id) const;
+    std::string name(rando::ItemId id, bool portuguese) const;
+    std::optional<std::uint8_t> found_sound(const rando::Ram& ram) const;
+    bool give_experience(rando::Ram& ram, unsigned xp, rando::Session::Result& result, bool portuguese) const;
+
+    rando::Catalog catalog_;
+    rando::Placement placement_;
+    Delivery delivery_;
+    int player_;
+    std::array<std::string,65> names_pt_{};
+    struct Flagged { std::uint16_t location; std::uint16_t flag; bool when_zero; bool chest; };
+    std::vector<Flagged> flagged_;                   // chests, fights, people and joins of the slot
+    std::vector<std::uint16_t> events_;              // gifts, buried items and shop slots found by adding()
+    std::optional<std::uint16_t> shop_row_;          // the shop slot chosen at 00:2BE6
+    std::array<std::array<std::uint16_t,31>,4> thresholds_{};
+    std::uint64_t full_notice_frame_=0;
+    bool full_notice_shown_=false;
+};
+}

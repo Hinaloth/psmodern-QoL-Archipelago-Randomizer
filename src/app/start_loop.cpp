@@ -382,11 +382,14 @@ std::optional<LauncherChoice> run_launcher(std::optional<Display>& display,Langu
                     archipelago_roms=load_session_roms(primary_rom(list),list,state.preference(),false,platform.sound_rom,
                                                        load_translation(production_save_folder()));
                     const auto& image=archipelago_roms->image(archipelago_roms->active);
-                    archipelago.start(rando::Catalog(*image),archipelago_certificates());
+                    archipelago.start(rando::Catalog(*image));
                 } catch (const std::exception& e) { platform.show_message(std::string("Cannot start the connection: ")+e.what()); }
                 break;
             case ap::ArchipelagoScreen::Result::ready:
                 return LauncherChoice{std::move(*archipelago_roms),std::nullopt,archipelago.take()};
+            case ap::ArchipelagoScreen::Result::offline:
+                return LauncherChoice{load_session_roms(primary_rom(*list),*list,state.preference(),false,platform.sound_rom,
+                                                        load_translation(production_save_folder())),std::nullopt,archipelago.take()};
             case ap::ArchipelagoScreen::Result::open_folder: {
                 std::error_code error;
                 std::filesystem::create_directories(archipelago_folder(),error);
@@ -461,7 +464,7 @@ std::optional<LauncherChoice> run_launcher(std::optional<Display>& display,Langu
         case StartAction::randomizer: randomizer.open(remembered_randomizer_settings(),platform.show_folder); break;
         case StartAction::archipelago:
 #ifdef PSMODERN_ARCHIPELAGO
-            archipelago.open(archipelago_folder(),platform.show_folder);
+            archipelago.open(archipelago_folder(),platform.show_folder,archipelago_certificates());
 #endif
             break;
         case StartAction::quit: return {};

@@ -5,7 +5,7 @@
 import json
 import os
 
-from BaseClasses import CollectionState
+from BaseClasses import CollectionState, ItemClassification
 from test.bases import WorldTestBase
 
 from .. import data, items, locations, rules
@@ -75,18 +75,41 @@ class RemoteItems(WorldTestBase):
     options = {"item_delivery": "remote_items", "progressive_companions": True, "xp_items": True,
                "money_chests": True, "empty_chests": "shuffled"}
 
-    def test_every_location_is_a_stand_in(self) -> None:
+    def test_stand_ins_and_kept_locations(self) -> None:
         from ..placement import placement_text
         from Fill import distribute_items_restrictive
         distribute_items_restrictive(self.multiworld)
+        kinds = {entry.id: entry.kind for entry in locations.ENTRIES}
         game = [line.split() for line in placement_text(self.world, 3).splitlines() if line.startswith("location ")]
         shuffled = [words for words in game if words[5] == "1"]
         self.assertTrue(shuffled)
-        self.assertTrue(all(words[2:5] == ["0", "0", "0"] and len(words) == 6 for words in shuffled))
+        kept = [words for words in shuffled if kinds[int(words[1])] in locations.KEPT_IN_PLACE]
+        self.assertTrue(kept)
+        self.assertTrue(all(words[2:5] != ["0", "0", "0"] for words in kept))
+        self.assertTrue(all(words[2:5] == ["0", "0", "0"] and len(words) == 6
+                            for words in shuffled if kinds[int(words[1])] not in locations.KEPT_IN_PLACE))
         check = [line.split() for line in placement_text(self.world, 3, own_items=True).splitlines()
                  if line.startswith("location ")]
         self.assertTrue(any(words[5] == "1" and words[2:5] != ["0", "0", "0"] for words in check))
         self.assertEqual(self.world.fill_slot_data()["item_delivery"], 1)
+
+
+class KeptInPlaceOwnItems(WorldTestBase):
+    """Gifts, buried items and shop slots only take the slot's own items."""
+    game = items.GAME
+    options = {"progressive_companions": True}
+
+    def test_rule(self) -> None:
+        from BaseClasses import Item
+
+        class OtherItem(Item):
+            game = "Other"
+        foreign = OtherItem("Foreign", ItemClassification.progression, 1, self.player + 1)
+        for location in self.multiworld.get_locations(self.player):
+            if location.address is None:
+                continue
+            entry = next(e for e in locations.ENTRIES if items.BASE_ID + e.id == location.address)
+            self.assertEqual(location.item_rule(foreign), entry.kind not in locations.KEPT_IN_PLACE, location.name)
 
 
 class ShopsOff(WorldTestBase):

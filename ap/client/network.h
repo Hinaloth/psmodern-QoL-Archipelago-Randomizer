@@ -14,13 +14,19 @@
 namespace psmodern::ap {
 class Network {
 public:
-    struct Item { std::int64_t item=0, location=0; int player=0; unsigned flags=0; };
+    struct Item { std::int64_t item=0, location=0; int player=0; unsigned flags=0; int index=-1; };
     struct Handlers {
         std::function<void(const std::string&)> socket_error;
         std::function<void()> room_info;
         std::function<void(const std::list<std::string>&)> refused;
         std::function<void(const std::string&)> connected;     // slot data as JSON text
         std::function<void(const std::vector<Item>&)> located;  // answer to scout()
+        std::function<void()> disconnected;                     // the socket closed
+        // Items for this slot, each with its index in the slot's list
+        // (Item::index); a list starting at index 0 is the whole list.
+        std::function<void(const std::vector<Item>&)> received;
+        std::function<void(const std::vector<std::int64_t>&)> checked;   // locations the server marked
+        std::function<void()> names;                             // the data package (item names) arrived
     };
     // server: "host:port", "ws://..." or "wss://..."; without a scheme the
     // library tries both. certificates: a CA bundle, or empty for the system's.
@@ -38,6 +44,15 @@ public:
     int player() const;
     std::set<std::int64_t> missing_locations() const;
     std::set<std::int64_t> checked_locations() const;
+    // Once the slot is connected.
+    bool slot_connected() const;
+    void check(const std::vector<std::int64_t>& locations);
+    void goal();                       // the slot has finished (StatusUpdate GOAL)
+    void sync();                       // asks for the whole received list again
+    std::string player_name(int player) const;     // "Unknown" before the room's players are known
+    std::vector<std::pair<int,std::string>> players() const;   // this team's slots and names
+    // An item's name in its player's game; "Unknown" until the data package is in.
+    std::string item_name(std::int64_t item, int player) const;
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;

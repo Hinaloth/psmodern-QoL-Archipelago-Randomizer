@@ -58,3 +58,8 @@ def active(entry: Entry, options) -> bool:
     if entry.kind == "join":
         return bool(options.progressive_companions)
     return False
+
+
+# Kinds of location that hold only the slot's own items, kept in place even
+# with Remote Items: the game recognises them by the item it adds.
+KEPT_IN_PLACE = ("gift", "search", "shop_slot")

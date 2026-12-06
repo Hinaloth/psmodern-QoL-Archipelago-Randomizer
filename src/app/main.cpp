@@ -21,7 +21,7 @@
 #include "app/rando_translation.h"
 #include "rando/patch.h"
 #ifdef PSMODERN_ARCHIPELAGO
-#include "ap/client/connection.h"
+#include "ap/app/seed_layer.h"
 #endif
 #include <algorithm>
 #include <fstream>
@@ -120,7 +120,7 @@ RandomizedSession randomize_session(const SessionRoms& original,const rando::Set
 // kept) and buttons still held from choosing Play do not reach the game.
 int play(const SessionRoms& session,Display* launcher_display,const std::optional<std::filesystem::path>& record_path,
          const game::OptionOverrides& overrides,const std::filesystem::path& save_folder=production_save_folder(),
-         std::shared_ptr<rando::Session> randomizer={}) {
+         std::shared_ptr<rando::Session> randomizer={},std::shared_ptr<SeedLayer> seed_layer={}) {
     const auto version=session.source_version; const auto& rom=session.image(session.active);
     auto language=session.host_language();
     failure_language=language;
@@ -145,6 +145,7 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
     FrameDriver driver(rom,std::move(*store),overrides,record_path.has_value(),session.sound_rom);
 #endif
     if(randomizer) driver.set_randomizer(randomizer);
+    if(randomizer && seed_layer) driver.set_seed_layer(seed_layer);
     driver.configure_languages(session);
     // The installation's sound preference. It is kept as saved even while FM
     // cannot play (no Japanese ROM, or its engine stopped until power cycle).
@@ -668,10 +669,11 @@ int main(int argc,char** argv) {
                 if(!chosen) {result=0;break;}
 #ifdef PSMODERN_ARCHIPELAGO
                 if(chosen->archipelago) {
-                    const auto& slot=*chosen->archipelago;
-                    const auto seeded=randomize_session(chosen->session,slot.slot().settings,slot.folder());
-                    std::cerr<<"Archipelago slot "<<slot.seed_name()<<", player "<<slot.player()<<": saves in "<<seeded.folder.string()<<'\n';
-                    result=play(seeded.session,&*display,{},{},seeded.folder,seeded.rando);
+                    const auto& start=*chosen->archipelago;
+                    const auto seeded=randomize_session(chosen->session,start.settings,start.folder);
+                    auto layer=ap::make_layer(start,chosen->session);
+                    std::cerr<<"Archipelago slot "<<layer->state().seed_name<<", player "<<layer->state().player<<": saves in "<<seeded.folder.string()<<'\n';
+                    result=play(seeded.session,&*display,{},{},seeded.folder,seeded.rando,layer);
                 } else
 #endif
                 if(chosen->randomizer) {

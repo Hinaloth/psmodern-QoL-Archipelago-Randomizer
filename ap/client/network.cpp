@@ -25,6 +25,9 @@ Network::Network(const std::string& uuid_file, const std::string& game, const st
     }
     auto& c=impl_->client;
     c=std::make_unique<APClient>(uuid,game,server,certificates);
+    // Locations count as checked once the server says so (RoomUpdate), not
+    // when sent: the client keeps unconfirmed checks to send again.
+    c->set_receive_own_locations(true);
     if(h.socket_error) c->set_socket_error_handler(h.socket_error);
     if(h.room_info) c->set_room_info_handler(h.room_info);
     if(h.refused) c->set_slot_refused_handler(h.refused);
@@ -34,6 +37,16 @@ Network::Network(const std::string& uuid_file, const std::string& game, const st
         for(const auto& i:items) out.push_back({i.item,i.location,i.player,i.flags});
         f(out);
     });
+    if(h.disconnected) c->set_socket_disconnected_handler(h.disconnected);
+    if(h.received) c->set_items_received_handler([f=h.received](const std::list<APClient::NetworkItem>& items) {
+        std::vector<Item> out;
+        for(const auto& i:items) out.push_back({i.item,i.location,i.player,i.flags,i.index});
+        f(out);
+    });
+    if(h.checked) c->set_location_checked_handler([f=h.checked](const std::list<int64_t>& locations) {
+        f(std::vector<std::int64_t>(locations.begin(),locations.end()));
+    });
+    if(h.names) c->set_data_package_changed_handler([f=h.names](const nlohmann::json&) { f(); });
 }
 Network::~Network()=default;
 void Network::poll() { impl_->client->poll(); }
@@ -48,4 +61,20 @@ std::string Network::seed_name() const { return impl_->client->get_seed(); }
 int Network::player() const { return impl_->client->get_player_number(); }
 std::set<std::int64_t> Network::missing_locations() const { return impl_->client->get_missing_locations(); }
 std::set<std::int64_t> Network::checked_locations() const { return impl_->client->get_checked_locations(); }
+bool Network::slot_connected() const { return impl_->client->get_state()==APClient::State::SLOT_CONNECTED; }
+void Network::check(const std::vector<std::int64_t>& locations) {
+    impl_->client->LocationChecks(std::list<int64_t>(locations.begin(),locations.end()));
+}
+void Network::goal() { impl_->client->StatusUpdate(APClient::ClientStatus::GOAL); }
+void Network::sync() { impl_->client->Sync(); }
+std::string Network::player_name(int player) const { return impl_->client->get_player_alias(player); }
+std::vector<std::pair<int,std::string>> Network::players() const {
+    std::vector<std::pair<int,std::string>> out;
+    for(const auto& p:impl_->client->get_players())
+        if(p.team==impl_->client->get_team_number()) out.push_back({p.slot,p.alias});
+    return out;
+}
+std::string Network::item_name(std::int64_t item, int player) const {
+    return impl_->client->get_item_name(item,impl_->client->get_player_game(player));
+}
 }

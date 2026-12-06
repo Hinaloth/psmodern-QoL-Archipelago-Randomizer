@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The Archipelago layer inside the running game, offline (the server address
+// answers nothing), on the first-dungeon recording:
+//
+//   psmodern_ap_session_tests <cartridge.sms> <recordings folder> <work folder>
+//
+// - the link says it is offline and retries, by notes;
+// - a chest's done flag set in play is found, kept in state.txt, unsent;
+// - a story gift's add (00:279F, staged) finds the gift holding that item;
+//   an add of item 0 is skipped and the game goes on;
+// - received items waiting in state.txt arrive one per exploration wait:
+//   the item into the bag, meseta into the purse, each with its note, and
+//   the save's count advances.
+#include "ap/app/seed_layer.h"
+#include "rando/patch.h"
+#include "replay/recording.h"
+#include "rom/rom.h"
+#include "rom/sha1.h"
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <iostream>
+#include <stdexcept>
+
+using namespace psmodern;
+namespace {
+void check(bool condition, const std::string& message) { if(!condition) throw std::runtime_error(message); }
+struct Peek final : rando::Ram {
+    Machine& m;
+    explicit Peek(Machine& machine) : m(machine) {}
+    std::uint8_t peek(std::uint16_t a) const override { return m.peek(a); }
+    void poke(std::uint16_t a, std::uint8_t v) override { m.memory().write(a,v); }
+};
+}
+
+int main(int argc, char** argv) {
+    try {
+        if(argc<4 || std::string(argv[1]).empty() || !std::filesystem::exists(argv[1])) return 77;
+        const auto image=read_rom_image(argv[1]);
+        const auto rec=replay::read(std::filesystem::path(argv[2])/"first-dungeon.psrec");
+        const std::filesystem::path folder=std::filesystem::path(argv[3])/"ap-session";
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder);
+
+        // A slot made of a randomizer seed's contents, every item the slot's own.
+        const rando::Catalog catalog(image);
+        rando::Settings settings; settings.seed=77; settings.npc_checks=true;
+        const auto seed=rando::generate(catalog,settings);
+        ap::Slot slot;
+        slot.settings=settings;
+        std::map<std::uint16_t,ap::Scouted> scouted;
+        const auto& locations=catalog.locations();
+        std::optional<std::size_t> chest, gift;
+        for(std::size_t i=0;i<locations.size();++i) {
+            if(!seed.shuffled[i]) continue;
+            const auto& c=seed.contents[i];
+            std::int64_t item=ap::base_id+ap::nothing_offset;
+            if(c.item) item=ap::base_id+c.item;
+            else if(c.money) item=ap::base_id+ap::money_offset+c.money;
+            scouted[locations[i].id]={item,1};
+            if(!chest && locations[i].kind==rando::LocationKind::item_chest && locations[i].record) chest=i;
+            if(!gift && locations[i].kind==rando::LocationKind::gift && c.item) gift=i;
+        }
+        check(chest && gift,"a chest and a gift to stage");
+        const auto placement=ap::build_placement(catalog,slot,scouted,1);
+        {
+            std::ofstream out(folder/"placement.txt");
+            out<<rando::write_placement(catalog,placement);
+        }
+        ap::SlotState state;
+        state.seed_name="test"; state.player=1;
+        state.players[2]="Bob";
+        state.received={{ap::base_id+0x0F,2,ap::base_id+0x1000},{ap::base_id+ap::money_offset+250,2,ap::base_id+0x1001}};
+        state.save(folder/"state.txt");
+
+        app::SessionRoms roms;
+        roms.images[0]=std::make_shared<const std::vector<std::uint8_t>>(image);
+        ap::SlotStart start;
+        start.folder=folder; start.settings=settings;
+        start.server="ws://127.0.0.1:9"; start.slot="Alis";
+        start.uuid_file=folder/"uuid";
+        auto layer=ap::make_layer(start,roms);
+
+        const auto patched=rando::patched_session_image(image,catalog,placement);
+        auto session=std::make_shared<rando::Session>(catalog,placement,image);
+        app::FrameDriver d(patched,app::SaveStore(folder,identify_digest(sha1(image))));
+        d.set_randomizer(session);
+        d.set_seed_layer(layer);
+        auto& m=d.machine();
+        auto poke=[&](std::uint16_t a,std::uint8_t v) { m.memory().write(a,v); };
+        const auto flag=static_cast<std::uint16_t>(image[locations[*chest].record+2]|(image[locations[*chest].record+3]<<8));
+        const auto gift_item=placement.contents[*gift].item;
+
+        std::uint64_t walking=0, first_event=0, note_since=0, gift_at=0, zero_at=0;
+        unsigned scenes=0; int last_mode=-1;
+        std::string note_text;
+        bool offline_noted=false, item_noted=false, money_noted=false, gift_found=false, zero_skipped=false;
+        for(std::uint64_t n=0;n<rec.frames;++n) {
+            auto input=rec.input_at(n);
+            if(d.rando_notice() && *d.rando_notice()!=note_text) {
+                note_text=*d.rando_notice(); note_since=n;
+                std::cout<<"note at "<<n<<": "<<note_text<<"\n";
+                offline_noted|=note_text.rfind("Archipelago offline",0)==0;
+                item_noted|=note_text=="Received "+catalog.item_name(0x0F)+" from Bob";
+                money_noted|=note_text=="Received 250 meseta from Bob";
+            }
+            if(!d.rando_notice()) note_text.clear();
+            if(first_event) {
+                input={};
+                if(m.peek(0xC2D3)!=0) input.pads[0].two=(n/4)%2==0;
+                if(d.rando_notice() && n>=note_since+40 && n<note_since+42) input.pads[0].one=true;
+            }
+            const auto out=d.run(input);
+            check(!d.stopped(),"the game stopped at frame "+std::to_string(n)+": "+d.stopped().value_or(""));
+            check(!out.save_error,"save error");
+            const bool on_map=m.peek(0xC202)==9;
+            walking=on_map ? walking+1 : 0;
+            if(m.peek(0xC202)==13 && last_mode!=13) ++scenes;
+            last_mode=m.peek(0xC202);
+            if(!first_event && scenes>=2 && walking==60) {
+                first_event=n;
+                poke(flag,0xFF);                                    // the chest opened
+            }
+            // A gift's add, staged as the randomizer's session test does: the
+            // CPU goes to 00:279F with an item and a return address.
+            const auto stage=[&](std::uint8_t item) {
+                auto& cpu=m.cpu();
+                const auto back=cpu.pc.uint16_value;
+                const auto sp=static_cast<std::uint16_t>(cpu.sp.uint16_value-2);
+                poke(sp,back&0xff); poke(static_cast<std::uint16_t>(sp+1),back>>8);
+                cpu.sp.uint16_value=sp;
+                poke(rando::party::current_item,item);
+                cpu.pc.uint16_value=0x279F;
+            };
+            const bool calm=first_event && on_map && m.peek(0xC2D3)==0 && !m.depth() && m.cpu().pc.uint16_value==0x0055 &&
+                            !d.rando_notice() && m.peek(rando::party::inventory_count)<24;
+            if(calm && !zero_at && n>first_event+600) {
+                zero_at=n;
+                const auto count=m.peek(rando::party::inventory_count);
+                stage(0);
+                d.run({});
+                check(m.peek(rando::party::inventory_count)==count && !d.stopped(),"an add of item 0 is skipped and play goes on");
+                zero_skipped=true;
+            } else if(calm && zero_at && !gift_at && n>zero_at+120) {
+                gift_at=n;
+                stage(gift_item);
+            }
+            if(gift_at && !gift_found && layer->state().found.count(locations[*gift].id)) gift_found=true;
+            if(gift_found && item_noted && money_noted && n>gift_at+300) break;
+        }
+        check(offline_noted,"the link notes it is offline and retries");
+        check(layer->state().found.count(locations[*chest].id),"the opened chest is found");
+        check(zero_skipped,"an item 0 add was staged");
+        check(gift_found,"the staged gift is found by its item");
+        check(item_noted && money_noted,"the received items are noted with their sender");
+        bool in_bag=false;
+        for(unsigned k=0;k<m.peek(rando::party::inventory_count);++k) in_bag|=m.peek(static_cast<std::uint16_t>(rando::party::inventory+k))==0x0F;
+        check(in_bag && ap::Game::given(Peek(m))==2,"the received item is in the bag and the save counts two");
+        const auto saved=ap::SlotState::load(folder/"state.txt");
+        check(saved && saved->found.count(locations[*chest].id) && saved->unsent().size()>=2,"the finds are kept on disk, unsent");
+        std::cout<<"Archipelago session tests passed\n";
+        return 0;
+    } catch(const std::exception& e) {
+        std::cerr<<"FAIL: "<<e.what()<<"\n";
+        return 1;
+    }
+}

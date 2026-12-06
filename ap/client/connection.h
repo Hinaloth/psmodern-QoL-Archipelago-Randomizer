@@ -10,6 +10,7 @@
 // Nothing here blocks: poll() runs the socket and must be called repeatedly
 // (once a frame). The networking library stays inside connection.cpp.
 #pragma once
+#include "ap/client/link.h"
 #include "ap/core/slot.h"
 #include <filesystem>
 #include <memory>
@@ -42,6 +43,8 @@ public:
     const std::filesystem::path& folder() const;
     const Slot& slot() const;
     const rando::Placement& placement() const;
+    // Once ready: what the game needs to play the slot and keep it connected.
+    SlotStart start() const;
     // The room's seed name and this slot's player number.
     const std::string& seed_name() const;
     int player() const;

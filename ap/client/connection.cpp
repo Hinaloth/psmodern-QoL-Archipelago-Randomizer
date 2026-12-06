@@ -139,4 +139,18 @@ const Slot& Connection::slot() const { return impl_->slot; }
 const rando::Placement& Connection::placement() const { return impl_->placement; }
 const std::string& Connection::seed_name() const { return impl_->seed_name; }
 int Connection::player() const { return impl_->player; }
+SlotStart Connection::start() const {
+    SlotStart s;
+    s.folder=impl_->folder;
+    s.settings=impl_->slot.settings;
+    s.delivery=impl_->slot.delivery;
+    s.server=impl_->options.server;
+    s.slot=impl_->options.slot;
+    s.password=impl_->options.password;
+    s.certificates=impl_->options.certificates;
+    s.uuid_file=impl_->options.uuid_file;
+    s.seed_name=impl_->seed_name;
+    s.player=impl_->player;
+    return s;
+}
 }

@@ -493,6 +493,11 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
             if(buttons) { rando_input.pads[0].one=rando_input.pads[0].two=false; }
             else rando_swallow_=false;
         }
+        if(layer_) {
+            std::vector<std::string> notes;
+            layer_->frame(language_==Language::portuguese,notes);
+            for(auto& note:notes) rando_notices_.push_back({std::move(note),false});
+        }
         if(!rando_current_ && !rando_call_ && !rando_notices_.empty()) {
             auto next=std::move(rando_notices_.front()); rando_notices_.pop_front();
             rando_current_=std::move(next.text); rando_sticky_=true; rando_notice_from_=rando_frames_;
@@ -684,6 +689,7 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
         }
         // Milestone 26: a message starting through 01:575A may be a hint
         // person's telling, which repeats their hint.
+        if (layer_ && pc==0x45dd && mapping==Memory::Mapping{Memory::Kind::rom,1} && !machine_->depth()) layer_->ending();
         if (rando_ && pc==0x575a && mapping==Memory::Mapping{Memory::Kind::rom,1} && !machine_->depth())
         {
             MachineRam ram(*machine_);
@@ -822,6 +828,16 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
         // shop list already name the item in the game's own text.
         if (rando_ && pc==0x279f && mapping==Memory::Mapping{Memory::Kind::rom,0} && !machine_->depth() && !rando_call_ && !menu_active_) {
             const auto back=static_cast<std::uint16_t>(machine_->peek(sp)|(machine_->peek(static_cast<std::uint16_t>(sp+1))<<8));
+            // The seed layer (ap/) finds gifts, buried items and shop sales
+            // here, and may skip the add: the routine then returns at once.
+            if (layer_) {
+                MachineRam ram(*machine_);
+                if (layer_->adding(ram,back,machine_->peek(rando::party::current_item))) {
+                    top_level("seed layer skip");
+                    cpu.sp.uint16_value=static_cast<std::uint16_t>(sp+2);
+                    return back;
+                }
+            }
             if (back!=0x2948 && back!=0x28c2 && back!=0x2c22) {
                 const MachineRam ram(*machine_);
                 if (auto note=rando_->received(ram,machine_->peek(rando::party::current_item),language_==Language::portuguese))
@@ -839,6 +855,11 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
                 top_level("randomizer refused sale");
                 cpu.bc.uint16_value=static_cast<std::uint16_t>(cpu.bc.uint16_value|rando::party::leave_list);
                 rando_notices_.push_back({std::move(*notice),false});
+            } else if (layer_) {
+                const auto row=memory.mapping(cpu.hl.uint16_value);
+                std::optional<std::uint32_t> offset;
+                if (row.kind==Memory::Kind::rom) offset=static_cast<std::uint32_t>(row.bank*0x4000u+(cpu.hl.uint16_value&0x3fffu));
+                layer_->shop_choice(offset,machine_->peek(cpu.hl.uint16_value));
             }
         }
         if (menu_active_ && pc==menu_return_ && sp==menu_caller_.sp.uint16_value && mapping==Memory::Mapping{Memory::Kind::rom,0}) {
@@ -938,6 +959,12 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
                     rando_->set_leader_name(leader.empty() ? "Alis" : leader);
                 }
                 auto result=rando_->service(ram,language_==Language::portuguese,rando_frames_);
+                if(layer_ && result.calls.empty()) {
+                    auto layered=layer_->service(ram,language_==Language::portuguese,rando_frames_);
+                    for(auto& notice:layered.notices) result.notices.push_back(std::move(notice));
+                    for(auto& hint:layered.hints) result.hints.push_back(std::move(hint));
+                    result.calls=std::move(layered.calls);
+                }
                 for(auto& notice:result.notices) rando_notices_.push_back({std::move(notice),false});
                 for(auto& hint:result.hints) rando_notices_.push_back({std::move(hint),true});
                 if (!result.calls.empty()) {

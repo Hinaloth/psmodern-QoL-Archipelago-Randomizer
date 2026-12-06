@@ -9,8 +9,11 @@
 // after the others pass). With a picture folder the screens are written there
 // as PPM files, to be looked at.
 #include "ap/app/archipelago_screen.h"
+#include "ap/core/game.h"
 #include "ap/core/slot.h"
+#include "ap/core/state.h"
 #include "app/start_screen.h"
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -107,6 +110,144 @@ void placement(const rando::Catalog& catalog) {
     check(rando::read_placement(catalog,text)==local,"the placement round-trips through placement.txt");
 }
 
+// A machine's address space for the game-side tests: RAM, and the cartridge
+// in the first 48 KiB (bank 0 to 2), so the chest's pickup code reads as it does.
+struct FakeRam final : rando::Ram {
+    std::vector<std::uint8_t> bytes=std::vector<std::uint8_t>(0x10000);
+    explicit FakeRam(const std::vector<std::uint8_t>& image) { std::copy_n(image.begin(),0xC000,bytes.begin()); }
+    std::uint8_t peek(std::uint16_t a) const override { return bytes[a]; }
+    void poke(std::uint16_t a, std::uint8_t v) override { bytes[a]=v; }
+};
+
+void state_file() {
+    ap::SlotState s;
+    s.seed_name="12345"; s.player=2; s.delivery=ap::Delivery::remote_items;
+    s.found={0x1001,0x2003}; s.confirmed={0x1001,0x3000};
+    s.received={{ap::base_id+0x0F,1,ap::base_id+0x1001},{ap::base_id+0x10000+20,0,-2}};
+    s.players={{1,"Bob\twith a tab"},{2,"Alis"}};
+    s.placed[0x1001]={77,1,"Hookshot"};
+    s.goal=true;
+    const auto back=ap::SlotState::parse(s.text());
+    check(back && back->seed_name=="12345" && back->player==2 && back->delivery==ap::Delivery::remote_items,"state header round-trips");
+    check(back->found==s.found && back->confirmed==s.confirmed,"found and confirmed round-trip (confirmed elsewhere too)");
+    check(back->unsent()==std::vector<std::uint16_t>{0x2003},"the unsent checks are the found ones not confirmed");
+    check(back->received.size()==2 && back->received[1].location==-2 && back->received[0].player==1,"received items round-trip");
+    check(back->players.at(1)=="Bob with a tab" && back->placed.at(0x1001).name=="Hookshot" && back->placed.at(0x1001).id==77,
+          "names round-trip, tabs made spaces");
+    check(back->goal && !back->goal_sent,"the goal round-trips");
+    check(!ap::SlotState::parse("something else\n"),"another file is refused");
+    check(ap::SlotState::parse("psmodern-ap-state 1\nfuture\tkey\n").has_value(),"unknown lines are left for later versions");
+    Temporary dir;
+    std::filesystem::create_directories(dir.path);
+    s.save(dir.path/"state.txt");
+    check(ap::SlotState::load(dir.path/"state.txt")->text()==s.text(),"the state survives a restart");
+    check(ap::SlotState::load(dir.path/"missing.txt")->found.empty(),"no file is an empty state");
+}
+
+void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& image) {
+    const auto& locations=catalog.locations();
+    const auto first=[&](rando::LocationKind kind, auto&& extra) -> const rando::Location& {
+        for(const auto& l:locations) if(l.kind==kind && extra(l)) return l;
+        throw std::runtime_error("no such location");
+    };
+    const auto& chest=first(rando::LocationKind::item_chest,[](const auto& l) { return l.record!=0; });
+    const auto& npc=first(rando::LocationKind::npc,[](const auto& l) { return l.flag!=0 && !l.flag_when_zero; });
+    const auto& gift=first(rando::LocationKind::gift,[](const auto&) { return true; });
+    const auto& buried=first(rando::LocationKind::search,[](const auto&) { return true; });
+    const auto& shop=first(rando::LocationKind::shop_slot,[](const auto& l) { return !l.fixed && !l.item_operands.empty(); });
+    ap::Slot slot;
+    slot.settings.npc_checks=true;
+    slot.settings.companions=true;
+    std::map<std::uint16_t,ap::Scouted> scouted;
+    const auto own=[](rando::ItemId id) { return ap::Scouted{ap::base_id+id,1}; };
+    scouted[chest.id]={ap::base_id+0x0F,2};        // another player's
+    scouted[npc.id]=own(0x0B);
+    scouted[gift.id]=own(0x2E);
+    scouted[buried.id]=own(0x1C);
+    scouted[shop.id]=own(0x21);
+    const auto p=ap::build_placement(catalog,slot,scouted,1);
+    ap::Game g(catalog,p,ap::Delivery::local_items,1,image);
+    ap::SlotState state;
+    state.player=1;
+    FakeRam ram(image);
+    check(g.found(ram,state).empty(),"nothing found at the start");
+    const auto flag=static_cast<std::uint16_t>(image[chest.record+2]|(image[chest.record+3]<<8));
+    ram.poke(flag,0xFF);
+    ram.poke(npc.flag,1);
+    auto found=g.found(ram,state);
+    check(found.size()==2 && std::count(found.begin(),found.end(),chest.id) && std::count(found.begin(),found.end(),npc.id),
+          "a chest's done flag and a person's byte find their locations");
+    state.found.insert(found.begin(),found.end());
+    check(g.found(ram,state).empty(),"found locations are reported once");
+    // Gifts and buried items by the item the game adds.
+    check(!g.adding(0x4910,0x2E,state).skip,"the slot's own gift is added");
+    check(g.adding(0x28c2,0x1C,state).location==buried.id,"a buried item by its item (00:28C2)");
+    check(g.adding(0x2948,0x2E,state).location==std::nullopt,"a chest's add is left to its flag");
+    check(g.adding(0x1234,0,state).skip,"an item 0 is never added");
+    g.shop_choice(static_cast<std::uint32_t>(shop.item_operands.front()),0x21);
+    check(g.adding(0x2c22,0x21,state).location==shop.id,"a shop sale by its row (00:2BE6, then 00:2C22)");
+    found=g.found(ram,state);
+    check(found.size()==3 && std::count(found.begin(),found.end(),gift.id),"gift, buried item and sale are found at the next wait");
+    state.found.insert(found.begin(),found.end());
+    check(!g.adding(0x4910,0x2E,state).location,"a gift found once is not found again");
+
+    // Delivery: one received item per wait, counted in the save's tail.
+    state.players[2]="Bob";
+    state.received={{ap::base_id+0x02,2,ap::base_id+0x1234},{ap::base_id+0x10000+300,0,-2},
+                    {ap::base_id+ap::companion_offset,2,1},{ap::base_id+0x03,2,2}};
+    ram.poke(rando::party::inventory_count,0);
+    auto r=g.deliver(ram,state,false,0);
+    check(ram.peek(rando::party::inventory)==0x02 && ram.peek(rando::party::inventory_count)==1 && ap::Game::given(ram)==1,
+          "an item goes into the bag and the count advances");
+    check(r.notices.size()==1 && r.notices[0]=="Received "+catalog.item_name(0x02)+" from Bob","the note names the sender");
+    r=g.deliver(ram,state,true,1);
+    check((ram.peek(rando::party::money)|(ram.peek(rando::party::money+1)<<8))==300 && r.notices[0]=="Recebeu 300 mesetas",
+          "meseta into the purse; a starting item has no sender");
+    g.deliver(ram,state,false,2);
+    check(ram.peek(rando::party::inventory+1)==rando::item::companion_token,"a Progressive Companion arrives as the ALLY item");
+    ram.poke(rando::party::inventory_count,rando::party::inventory_slots);
+    r=g.deliver(ram,state,false,3);
+    check(ap::Game::given(ram)==3 && r.notices.size()==1 && r.notices[0].rfind("Bag full",0)==0,"a full bag keeps the item waiting");
+    r=g.deliver(ram,state,false,4);
+    check(r.notices.empty(),"the full bag's note is not repeated at once");
+    ram.poke(rando::party::inventory_count,5);
+    g.deliver(ram,state,false,5);
+    check(ap::Game::given(ram)==4 && ram.peek(rando::party::inventory+5)==0x03,"the waiting item comes once there is room");
+    check(g.deliver(ram,state,false,6).notices.empty() && ap::Game::given(ram)==4,"nothing more to deliver");
+    // An older save (count back to 0) is given everything again.
+    ram.poke(ap::save_tail::received,0); ram.poke(ap::save_tail::received+1,0);
+    g.deliver(ram,state,false,7);
+    check(ap::Game::given(ram)==1,"an older save is given the items after its count");
+
+    // Experience: to Alis in the party, levels at once and the game's refresh.
+    FakeRam xp(image);
+    ram.poke(ap::save_tail::received,0);
+    xp.poke(rando::party::leader,1);                                    // active
+    xp.poke(rando::party::leader+rando::party::level,1);
+    ap::SlotState s2;
+    s2.player=1;
+    s2.received={{ap::base_id+ap::xp_offset+5000,2,1}};
+    r=g.deliver(xp,s2,false,0);
+    check((xp.peek(rando::party::leader+3)|(xp.peek(rando::party::leader+4)<<8))==5000,"XP reaches Alis's record");
+    check(xp.peek(rando::party::leader+rando::party::level)>1 && !r.calls.empty() && r.calls[0].routine==rando::party::refresh,
+          "Alis gains her levels at once, then the game's refresh");
+
+    // Remote Items: the slot's own gift is kept in place, the server's copy is counted silently.
+    slot.delivery=ap::Delivery::remote_items;
+    const auto remote=ap::build_placement(catalog,slot,scouted,1);
+    ap::Game rg(catalog,remote,ap::Delivery::remote_items,1,image);
+    FakeRam rr(image);
+    ap::SlotState s3;
+    s3.player=1;
+    s3.received={{ap::base_id+0x2E,1,ap::base_id+gift.id},{ap::base_id+0x0B,1,ap::base_id+npc.id}};
+    r=rg.deliver(rr,s3,false,0);
+    check(r.notices.empty() && ap::Game::given(rr)==1 && rr.peek(rando::party::inventory_count)==0,
+          "Remote Items: an own gift's copy from the server is not given twice");
+    r=rg.deliver(rr,s3,false,1);
+    check(rr.peek(rando::party::inventory)==0x0B && r.notices[0]=="Received "+catalog.item_name(0x0B),
+          "Remote Items: an own person's item comes from the server, with no sender named");
+}
+
 void screen(const std::filesystem::path& pictures) {
     Temporary root;
     std::filesystem::create_directories(root.path);
@@ -156,6 +297,7 @@ void screen(const std::filesystem::path& pictures) {
 int main(int argc, char** argv) {
     try {
         ids();
+        state_file();
         screen(argc>2 ? argv[2] : "");
         if(argc<2 || std::string(argv[1]).empty()) { std::cout<<"no cartridge: catalog tests skipped\n"; return 77; }
         std::ifstream in(argv[1],std::ios::binary);
@@ -164,6 +306,7 @@ int main(int argc, char** argv) {
         const rando::Catalog catalog(image);
         slot_data(catalog,PSMODERN_SOURCE_DIR);
         placement(catalog);
+        game_side(catalog,image);
         if(argc>2) {
             app::RomList list;
             list.us=std::filesystem::path(argv[1]);

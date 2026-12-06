@@ -10,10 +10,12 @@ randomizer (`src/rando/`) without changing it.
 | `export/ap_export.cpp` | `psmodern_ap_export`: writes the apworld's `data.py` (and the logic test cases) from the randomizer's catalog |
 | `export/ap_check.cpp` | `psmodern_ap_check`: says whether the randomizer's logic can finish a placement file |
 | `core/` | What a slot is to PSModern without networking: IDs, slot data, the placement a slot turns into, the catalog fingerprint |
-| `client/` | The connection to a server (`connection.h`), the client library behind plain types (`network.h`), and `psmodern_ap_connect`, which connects and writes a slot's folder without playing |
-| `app/` | The start screen's ARCHIPELAGO entry |
-| `tests/` | `psmodern_ap_client_tests` (CTest `ap_client`) |
+| `core/state.h`, `core/game.h` | The slot's state on disk (checks still to send, received items, names) and the game side: locations found, items delivered |
+| `client/` | The first connection (`connection.h`), the link kept during play with its retries (`link.h`), the client library behind plain types (`network.h`); `psmodern_ap_connect` and `psmodern_ap_link_check` |
+| `app/` | The start screen's ARCHIPELAGO entry, and the frame driver's seed layer (`seed_layer.h`) |
+| `tests/` | `psmodern_ap_client_tests` (CTest `ap_client`), `psmodern_ap_session_tests` (CTest `rom_us_ap_session`) |
 | `tools/client_check.py` | End-to-end check: generates rooms, hosts them with Archipelago's server, connects every slot |
+| `tools/link_check.py` | End-to-end check of play: two slots exchange an item, the server stops and comes back |
 | `third_party/` | apclientpp and its header-only dependencies, pinned (see its README) |
 | `apworld/psmodern/` | The Archipelago world (Python) |
 | `tools/build_apworld.py` | Packs the world into `psmodern.apworld` |
@@ -59,21 +61,56 @@ beside `psmodern.exe`. MSYS2 packages: `mingw-w64-ucrt-x86_64-openssl` and
 `mingw-w64-ucrt-x86_64-zlib`. `-DPSMODERN_ARCHIPELAGO=OFF` builds without the
 client.
 
-The client does not play the room yet: checks are not sent and received
-items do not arrive (steps 3 and 4), and another player's item is an empty
-location for now (step 5).
+### During play
+
+The connection stays open while the slot is played, and the game goes on the
+same whether the server answers or not:
+
+- **Checks.** Opening a chest, winning a fight reward, talking to a person
+  (NPC checks), a companion's join, a story gift, a buried item and a shop
+  purchase are found at the next exploration wait and sent at once. Another
+  player's item gets a note, "Sent <item> to <player>".
+- **Received items** arrive one per exploration wait, each with a note,
+  "Received <item> from <player>": items into the bag, meseta into the purse,
+  experience to the party (levels at once), a Progressive Companion as the
+  ALLY item, which brings the next companion. A full bag keeps the item
+  waiting, with the randomizer's "Bag full" note, until there is room.
+- **Offline.** Everything is kept in the slot's `state.txt`, rewritten on
+  every change: the checks not yet confirmed by the server, the whole
+  received list, the names notes need. Checks found offline are sent when the
+  server answers again, however many times the game was closed in between.
+  The save counts how many received items it has been given (two bytes in its
+  free tail, `C6D9`), so an older save, or a new game, is given the rest again.
+- **Reconnecting.** When the connection drops, or the server cannot be
+  reached, the game tries again every 5 seconds, and every 30 seconds after
+  three failures in a row, with a note each time this changes. Another room
+  on the server, or a refused slot (wrong password), stops the link for the
+  session, with a note; the game plays on offline.
+- **Play offline.** The ARCHIPELAGO screen offers PLAY OFFLINE (LAST SLOT)
+  once a slot has been played: it starts the last slot from its folder
+  without a server, and keeps trying to connect.
+- **Goal.** The ending tells the server the slot is done.
+
+Story gifts, buried items and shop slots hold only the slot's own items: the
+game finds them by the item it adds, so another player's item cannot stand
+there. With Remote Items they keep that item in place, and the server's copy
+is counted without being given twice. Other players' items at chests, fight
+rewards, people and joins are empty in the game (an empty chest, nothing
+given) and go to their owner.
 
 ## Item delivery
 
 The **Item Delivery** option decides where the slot's own items come from.
 With **Local Items** (the default) they sit in their chests, gifts and shops
 as in the randomizer, and only other players' items are stand-ins. With
-**Remote Items** every location of the slot is a stand-in and every item,
-the slot's own included, comes from the server. The client reads the choice
-from slot data (`item_delivery`: 0 local, 1 remote): it connects with
-`items_handling` `0b101` and widens it to `0b111` for Remote Items. With Remote Items
-the randomizer's item restrictions (experience only in chests, and so on) are
-lifted, since the client hands over everything itself.
+**Remote Items** the chests, fight rewards, people and joins of the slot are
+stand-ins and their items, the slot's own included, come from the server;
+gifts, buried items and shop slots keep the slot's own items in place. The
+client reads the choice from slot data (`item_delivery`: 0 local, 1 remote):
+the first connection connects with `items_handling` `0b101` and widens it to
+`0b111` for Remote Items; during play the link connects with the right one.
+With Remote Items the randomizer's item restrictions (experience only in
+chests, and so on) are lifted where the server hands the item over.
 
 ## Testing the world
 
@@ -106,9 +143,22 @@ defaults, two players), connects every slot and compares each `placement.txt`
 with what the generator placed; solo Local Items slots must also be beatable
 by the randomizer's logic.
 
+The play check works the same way:
+
+```sh
+python ap/tools/link_check.py <archipelago> <build>/ap/psmodern_ap_link_check <US cartridge>
+```
+
+Two slots connect; one finds a location holding the other's item, which
+arrives; the server stops, and the first slot notes the loss, finds a
+location offline, retries every 5 then every 30 seconds, is closed and opened
+again, and sends that location once the server is back.
+
 ## Status
 
 1. Export tool and apworld: done.
 2. Client connects and builds the slot's `placement.txt`: done.
-3. Sending checks. 4. Receiving items. 5. Other players' items. 6. Shops.
-7. Hints, DeathLink, messages. 8. Android.
+3. Sending checks, and 4. receiving items: done (offline queue, reconnects, notes).
+5. Other players' items: chests, fights, people and joins are empty in the
+   game; gifts, buried items and shops hold only the slot's own items.
+6. Shops showing another player's item. 7. Hints, DeathLink, messages. 8. Android.

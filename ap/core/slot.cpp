@@ -133,8 +133,11 @@ Placement build_placement(const Catalog& catalog, const Slot& slot, const std::m
             p.shuffled.push_back(false);
             continue;
         }
+        // With Remote Items the slot's own gifts, buried items and shop slots
+        // keep their item in place: the game finds them by it (ap/core/game.h).
+        const bool kept=l.kind==LocationKind::gift || l.kind==LocationKind::search || l.kind==LocationKind::shop_slot;
         Content c;
-        if(at->second.player==own_player && slot.delivery==Delivery::local_items)
+        if(at->second.player==own_player && (slot.delivery==Delivery::local_items || kept))
             if(const auto own=content_of(at->second.item)) c=*own;
         p.contents.push_back(c);
         p.shuffled.push_back(true);
