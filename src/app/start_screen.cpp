@@ -27,12 +27,14 @@ void remember(LauncherPlatform& platform,const RomList& list,const RomList& unre
     catch (const std::exception& e) { platform.show_notice(UiText::cannot_remember_roms,std::string("PSModern cannot remember the chosen ROMs: ")+e.what()); }
 }
 }
-StartScreen::StartScreen(const RomList& list,StartAction selected,bool show_open_saves,bool show_translation,bool show_randomizer)
+StartScreen::StartScreen(const RomList& list,StartAction selected,bool show_open_saves,bool show_translation,bool show_randomizer,
+                         bool show_archipelago)
     :setup_(list.empty()) {
     if (setup_) entries_={StartAction::choose,StartAction::quit};
     else {
         entries_={StartAction::play,StartAction::choose,StartAction::controls,StartAction::language};
         if (show_randomizer) entries_.insert(entries_.begin()+1,StartAction::randomizer);
+        if (show_archipelago) entries_.insert(entries_.begin()+(show_randomizer ? 2 : 1),StartAction::archipelago);
         if (show_translation) entries_.push_back(StartAction::translation);
         if (show_open_saves) entries_.push_back(StartAction::open_saves);
         entries_.push_back(StartAction::quit);
@@ -79,8 +81,9 @@ void StartScreen::render(std::span<std::uint32_t> pixels,Language language,Langu
         retro::divider(pixels,18,107,220,edge);
     }
     // Eight entries (RANDOMIZER and the translation both shown) are 16 lines
-    // apart, so the last one still ends above the footer's rule.
-    const int step=entries_.size()>7 ? 16 : 18;
+    // apart, nine (ARCHIPELAGO too) 15, so the last one still ends above the
+    // footer's rule.
+    const int step=entries_.size()>8 ? 15 : entries_.size()>7 ? 16 : 18;
     for (unsigned i=0;i<entries_.size();++i) {
         const auto action=entries_[i];
         const int y=setup_ ? setup_top+setup_step*int(i) : 35+step*int(i);
@@ -102,6 +105,7 @@ std::string_view StartScreen::label(StartAction action,Language language) {
     case StartAction::controls: return localized(language,"Controls","Controles");
     case StartAction::translation: return localized(language,"SMS Power! translation","Tradução SMS Power!");
     case StartAction::randomizer: return localized(language,"Randomizer","Aleatorizador");
+    case StartAction::archipelago: return "Archipelago";
     case StartAction::language: return localized(language,"Language","Idioma");
     case StartAction::open_saves: return localized(language,"Open saves folder","Abrir pasta de saves");
     case StartAction::quit: return localized(language,"Quit","Sair");

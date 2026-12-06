@@ -20,6 +20,9 @@
 #include "replay/recording.h"
 #include "app/rando_translation.h"
 #include "rando/patch.h"
+#ifdef PSMODERN_ARCHIPELAGO
+#include "ap/client/connection.h"
+#endif
 #include <algorithm>
 #include <fstream>
 #include <sstream>
@@ -55,12 +58,15 @@ std::optional<RomVersion> choose_legacy_save(const LegacySaves& saves,Language l
 // player's image, every language image of the session is replaced by a patched
 // copy (the player's files are not written), and the seed plays from its own
 // save folder, so the ordinary saves are never touched. The folder also holds
-// the spoiler log. Throws when the images cannot be randomized.
+// the spoiler log. Throws when the images cannot be randomized. An
+// Archipelago slot (ap/) passes its own folder, whose placement.txt the
+// connection has written: it is played as it is, never generated.
 struct RandomizedSession { SessionRoms session; std::filesystem::path folder; std::shared_ptr<rando::Session> rando; };
-RandomizedSession randomize_session(const SessionRoms& original,const rando::Settings& settings) {
+RandomizedSession randomize_session(const SessionRoms& original,const rando::Settings& settings,
+                                    const std::optional<std::filesystem::path>& slot_folder=std::nullopt) {
     const auto& active=original.image(original.active);
     const rando::Catalog catalog(*active);
-    RandomizedSession result{original,randomizer_folder(settings)};
+    RandomizedSession result{original,slot_folder ? *slot_folder : randomizer_folder(settings)};
     // (the retranslation is amended below, once the placement is known)
     // A seed keeps the placement of its first start (placement.txt), so a
     // later build whose logic differs never moves items under its saves.
@@ -76,6 +82,7 @@ RandomizedSession randomize_session(const SessionRoms& original,const rando::Set
         if(kept) kept->seeded=true;
         if(!kept) std::cerr<<"The seed's placement.txt could not be read; the seed is generated again.\n";
     }
+    if(slot_folder && !kept) throw std::runtime_error("The Archipelago slot's placement.txt cannot be read.");
     const auto placement=kept ? *kept : rando::generate(catalog,settings);
     // The retranslation names items and tells dialogue from its own tables:
     // a seed amends its copy as it amends the cartridge.
@@ -659,6 +666,14 @@ int main(int argc,char** argv) {
             do {
                 const auto chosen=run_launcher(display,&failure_language);
                 if(!chosen) {result=0;break;}
+#ifdef PSMODERN_ARCHIPELAGO
+                if(chosen->archipelago) {
+                    const auto& slot=*chosen->archipelago;
+                    const auto seeded=randomize_session(chosen->session,slot.slot().settings,slot.folder());
+                    std::cerr<<"Archipelago slot "<<slot.seed_name()<<", player "<<slot.player()<<": saves in "<<seeded.folder.string()<<'\n';
+                    result=play(seeded.session,&*display,{},{},seeded.folder,seeded.rando);
+                } else
+#endif
                 if(chosen->randomizer) {
                     const auto seeded=randomize_session(chosen->session,*chosen->randomizer);
                     std::cerr<<"Randomizer seed "<<chosen->randomizer->text()<<": saves and spoiler in "<<seeded.folder.string()<<'\n';

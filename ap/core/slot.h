@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// What an Archipelago slot is to PSModern, without any networking: the IDs
+// the apworld gives locations and items, the slot data it sends, and the
+// randomizer placement a slot turns into. The apworld (ap/apworld/psmodern)
+// mirrors every rule here; its tests and the client's check them against
+// each other.
+#pragma once
+#include "rando/catalog.h"
+#include "rando/generator.h"
+#include <cstdint>
+#include <map>
+#include <optional>
+#include <string>
+
+namespace psmodern::ap {
+// The apworld's IDs: a location is base_id + its catalog ID; an item is
+// base_id + its item number, + 0x100 for a Progressive Companion, + 0x101 for
+// Nothing, + 0x10000 + the amount for meseta, + 0x20000 + the amount for XP.
+inline constexpr std::int64_t base_id=0x50530000;
+inline constexpr std::int64_t companion_offset=0x100, nothing_offset=0x101, money_offset=0x10000, xp_offset=0x20000;
+// The slot data's format (data.py FORMAT), raised when its meaning changes.
+inline constexpr int slot_format=1;
+inline constexpr const char* game_name="Phantasy Star (PSModern)";
+
+// The catalog written as the apworld's data (data.py without its header),
+// and its fingerprint: FNV-1a 64 of that text, in lowercase hex. The apworld
+// sends the fingerprint of the data it was built from; a client whose own
+// catalog differs refuses the slot.
+std::string catalog_data(const rando::Catalog& catalog);
+std::string fingerprint(const rando::Catalog& catalog);
+
+// A PSModern item's content in a placement, or nothing when the ID is not one.
+std::optional<rando::Content> content_of(std::int64_t item);
+
+enum class Delivery : std::uint8_t { local_items, remote_items };
+struct Slot {
+    rando::Settings settings;
+    Delivery delivery=Delivery::local_items;
+};
+// The slot's settings from its slot data (JSON text). The settings' seed is
+// the number given; it only names the slot in the spoiler. Throws
+// std::runtime_error, with a message for the player, when the slot data is
+// not a PSModern slot's, is of another format, or was made from another
+// catalog.
+Slot read_slot_data(const std::string& json, const rando::Catalog& catalog, std::uint64_t seed);
+
+// What the server says sits at one of the slot's locations.
+struct Scouted {
+    std::int64_t item=0;
+    int player=0;
+};
+// The slot as the randomizer's placement: each scouted location (keyed by
+// catalog ID) holds the slot's own item, or nothing when the item is another
+// player's or when every item comes from the server (Remote Items); the
+// locations the slot does not have keep their original content. The same
+// file the apworld writes (placement.py placement_text).
+rando::Placement build_placement(const rando::Catalog& catalog, const Slot& slot,
+                                 const std::map<std::uint16_t,Scouted>& scouted, int own_player);
+
+// A folder name for a slot: the room's seed name and the slot's name, with
+// anything but letters, digits, '-' and '_' replaced by '_'.
+std::string folder_name(const std::string& seed_name, const std::string& slot_name);
+// A settings seed for the spoiler, from the room's seed name (ten digits at most).
+std::uint64_t seed_number(const std::string& seed_name);
+}

@@ -12,7 +12,7 @@
 #include <vector>
 
 namespace psmodern::app {
-enum class StartAction { none,play,choose,controls,language,open_saves,quit,translation,randomizer };
+enum class StartAction { none,play,choose,controls,language,open_saves,quit,translation,randomizer,archipelago };
 // Without a playable ROM, the start screen offers setup actions. Otherwise it
 // offers Play and the launcher settings. Language names the presentation choice.
 // Input follows OptionsMenu: nothing is accepted until a neutral focused
@@ -20,9 +20,10 @@ enum class StartAction { none,play,choose,controls,language,open_saves,quit,tran
 class StartScreen {
 public:
     // The cursor starts on selected when it is an entry, else on the first.
-    // show_randomizer adds RANDOMIZER under PLAY (milestone 26).
+    // show_randomizer adds RANDOMIZER under PLAY (milestone 26); show_archipelago
+    // adds ARCHIPELAGO under it (the Archipelago layer, ap/).
     explicit StartScreen(const RomList& list,StartAction selected=StartAction::none,bool show_open_saves=true,bool show_translation=false,
-                         bool show_randomizer=false);
+                         bool show_randomizer=false,bool show_archipelago=false);
     const std::vector<StartAction>& entries() const { return entries_; }
     unsigned selected() const { return selected_; }
     // accept chooses the selected entry; cancel (Esc) quits.

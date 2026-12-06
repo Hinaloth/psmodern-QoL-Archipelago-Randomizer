@@ -9,6 +9,9 @@
 #include "app/frame_driver.h"
 #include "app/start_screen.h"
 #include "app/randomizer_screen.h"
+#ifdef PSMODERN_ARCHIPELAGO
+#include "ap/app/archipelago_screen.h"
+#endif
 #include "app/platform.h"
 #ifdef __ANDROID__
 #include "app/android_controls.h"
@@ -197,6 +200,15 @@ struct TranslationScreen {
 std::filesystem::path randomizer_folder(const rando::Settings& settings) {
     return production_save_folder()/"randomizer"/settings.text();
 }
+std::filesystem::path archipelago_folder() { return production_save_folder()/"archipelago"; }
+std::filesystem::path archipelago_certificates() {
+    // A CA bundle beside the executable (the Windows build copies MSYS2's);
+    // otherwise the system's certificates.
+    std::filesystem::path bundle;
+    if (char* base=SDL_GetBasePath()) { bundle=std::filesystem::path(base)/"cacert.pem"; SDL_free(base); }
+    std::error_code error;
+    return !bundle.empty() && std::filesystem::exists(bundle,error) ? bundle : std::filesystem::path{};
+}
 std::filesystem::path randomizer_last_settings_file() { return production_save_folder()/"randomizer"/"last-settings.txt"; }
 namespace {
 // The settings last started, or a fresh random seed with the defaults.
@@ -280,7 +292,17 @@ std::optional<LauncherChoice> run_launcher(std::optional<Display>& display,Langu
         languages.open(state.preference(),available.available(Language::english),available.available(Language::portuguese),
                        native_language(available.source_version),state.scripts(),true,state.japanese_available());
     };
-    auto start_screen=[&](StartAction selected=StartAction::none) { return StartScreen(list,selected,platform.show_folder,true,true); };
+#ifdef PSMODERN_ARCHIPELAGO
+    // The Archipelago layer (ap/): its screen, and the session a connection is started for.
+    ap::ArchipelagoScreen archipelago;
+    std::optional<SessionRoms> archipelago_roms;
+    constexpr bool show_archipelago=true;
+#else
+    constexpr bool show_archipelago=false;
+#endif
+    auto start_screen=[&](StartAction selected=StartAction::none) {
+        return StartScreen(list,selected,platform.show_folder,true,true,show_archipelago);
+    };
     auto screen=start_screen();
     std::optional<RomFont> font;
 #ifdef __ANDROID__
@@ -317,6 +339,15 @@ std::optional<LauncherChoice> run_launcher(std::optional<Display>& display,Langu
             if (list.empty() && setup_action==StartAction::none)
                 setup_action=setup_pointer(event,*display,screen);
             if (event.type==SDL_CONTROLLERDEVICEADDED || event.type==SDL_CONTROLLERDEVICEREMOVED) controller.refresh();
+#ifdef PSMODERN_ARCHIPELAGO
+            if (archipelago.visible()) {
+                if (event.type==SDL_TEXTINPUT) archipelago.text(event.text.text);
+                else if (event.type==SDL_KEYDOWN && event.key.keysym.sym==SDLK_BACKSPACE) archipelago.erase();
+                else if (event.type==SDL_KEYDOWN && event.key.keysym.sym==SDLK_v && (event.key.keysym.mod&KMOD_CTRL)) {
+                    if (char* clip=SDL_GetClipboardText()) { archipelago.text(clip); SDL_free(clip); }
+                }
+            }
+#endif
             // The randomizer's seed is typed on the keyboard.
             if (randomizer.visible() && event.type==SDL_KEYDOWN) {
                 const auto key=event.key.keysym.sym;
@@ -343,6 +374,31 @@ std::optional<LauncherChoice> run_launcher(std::optional<Display>& display,Langu
 #endif
             return input;
         };
+#ifdef PSMODERN_ARCHIPELAGO
+        if (archipelago.visible()) {
+            switch (archipelago.update(start_input_now())) {
+            case ap::ArchipelagoScreen::Result::connect:
+                try {
+                    archipelago_roms=load_session_roms(primary_rom(list),list,state.preference(),false,platform.sound_rom,
+                                                       load_translation(production_save_folder()));
+                    const auto& image=archipelago_roms->image(archipelago_roms->active);
+                    archipelago.start(rando::Catalog(*image),archipelago_certificates());
+                } catch (const std::exception& e) { platform.show_message(std::string("Cannot start the connection: ")+e.what()); }
+                break;
+            case ap::ArchipelagoScreen::Result::ready:
+                return LauncherChoice{std::move(*archipelago_roms),std::nullopt,archipelago.take()};
+            case ap::ArchipelagoScreen::Result::open_folder: {
+                std::error_code error;
+                std::filesystem::create_directories(archipelago_folder(),error);
+                try { open_folder(archipelago_folder()); }
+                catch (const std::exception& e) { platform.show_notice(UiText::cannot_open_saves,std::string("Cannot open the slots folder: ")+e.what()); }
+                break;
+            }
+            case ap::ArchipelagoScreen::Result::back: screen=start_screen(StartAction::archipelago); break;
+            case ap::ArchipelagoScreen::Result::none: break;
+            }
+        } else
+#endif
         if (randomizer.visible()) {
             switch (randomizer.update(start_input_now())) {
             case RandomizerScreen::Result::reroll: randomizer.set_seed(RandomizerScreen::random_seed()); break;
@@ -403,6 +459,11 @@ std::optional<LauncherChoice> run_launcher(std::optional<Display>& display,Langu
         case StartAction::play: return LauncherChoice{load_session_roms(primary_rom(list),list,state.preference(),false,platform.sound_rom,
                                                         load_translation(production_save_folder())),std::nullopt};
         case StartAction::randomizer: randomizer.open(remembered_randomizer_settings(),platform.show_folder); break;
+        case StartAction::archipelago:
+#ifdef PSMODERN_ARCHIPELAGO
+            archipelago.open(archipelago_folder(),platform.show_folder);
+#endif
+            break;
         case StartAction::quit: return {};
         case StartAction::choose: {
             // The new screen waits for a neutral input again, with the cursor
@@ -423,6 +484,10 @@ std::optional<LauncherChoice> run_launcher(std::optional<Display>& display,Langu
         case StartAction::none: break;
         }
         if (!(SDL_GetWindowFlags(window)&SDL_WINDOW_MINIMIZED)) {
+#ifdef PSMODERN_ARCHIPELAGO
+            if (archipelago.visible()) archipelago.render(pixels,platform.language);
+            else
+#endif
             if (randomizer.visible()) randomizer.render(pixels,platform.language,randomizer.has_seed() && randomizer_save_exists(randomizer.settings()));
             else if (translation.visible) translation.render(pixels,state);
             else if(languages.visible())languages.render(pixels,platform.language);
