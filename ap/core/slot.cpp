@@ -133,9 +133,9 @@ Placement build_placement(const Catalog& catalog, const Slot& slot, const std::m
             p.shuffled.push_back(false);
             continue;
         }
-        // With Remote Items the slot's own gifts, buried items and shop slots
-        // keep their item in place: the game finds them by it (ap/core/game.h).
-        const bool kept=l.kind==LocationKind::gift || l.kind==LocationKind::search || l.kind==LocationKind::shop_slot;
+        // With Remote Items the slot's own fight rewards, gifts, buried items
+        // and shop slots keep their item in place (kept_in_place()).
+        const bool kept=kept_in_place(l.kind);
         Content c;
         if(at->second.player==own_player && (slot.delivery==Delivery::local_items || kept))
             if(const auto own=content_of(at->second.item)) c=*own;
@@ -143,6 +143,10 @@ Placement build_placement(const Catalog& catalog, const Slot& slot, const std::m
         p.shuffled.push_back(true);
     }
     return p;
+}
+
+bool kept_in_place(LocationKind kind) {
+    return kind==LocationKind::fight_reward || kind==LocationKind::gift || kind==LocationKind::search || kind==LocationKind::shop_slot;
 }
 
 std::string folder_name(const std::string& seed_name, const std::string& slot_name) {

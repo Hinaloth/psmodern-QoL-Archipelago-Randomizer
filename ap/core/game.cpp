@@ -67,8 +67,7 @@ bool Game::kept_in_place(const ReceivedItem& r) const {
     if(id<0 || id>0xFFFF) return false;
     const auto i=index_of(static_cast<std::uint16_t>(id));
     if(!i || !placement_.shuffled[*i]) return false;
-    const auto kind=catalog_.locations()[*i].kind;
-    return kind==LocationKind::gift || kind==LocationKind::search || kind==LocationKind::shop_slot;
+    return ap::kept_in_place(catalog_.locations()[*i].kind);
 }
 
 void Game::shop_choice(std::optional<std::uint32_t> row, std::uint8_t item) {

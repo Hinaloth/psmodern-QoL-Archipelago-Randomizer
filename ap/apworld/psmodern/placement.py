@@ -3,8 +3,9 @@
 # rando/generator.cpp write_placement), so PSModern's randomizer can read it
 # as it reads a seed's. Another player's item at one of this slot's locations
 # is written as nothing here; the client gives it its stand-in. With Remote
-# Items every location of the slot is a stand-in except the gifts, buried
-# items and shop slots, which keep their own item (locations.KEPT_IN_PLACE),
+# Items every location of the slot is a stand-in except the fight rewards,
+# gifts, buried items and shop slots, which keep their own item
+# (locations.KEPT_IN_PLACE),
 # unless the file is for the logic check (own_items=True), which needs the
 # slot's own contents.
 from __future__ import annotations

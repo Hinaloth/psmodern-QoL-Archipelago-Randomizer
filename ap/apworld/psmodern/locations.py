@@ -61,5 +61,7 @@ def active(entry: Entry, options) -> bool:
 
 
 # Kinds of location that hold only the slot's own items, kept in place even
-# with Remote Items: the game recognises them by the item it adds.
-KEPT_IN_PLACE = ("gift", "search", "shop_slot")
+# with Remote Items: the randomizer's patch writes an item number there (no
+# stand-in of nothing), and the game recognises gifts, buried items and sales
+# by the item they add (ap/core/slot.h, kept_in_place()).
+KEPT_IN_PLACE = ("fight_reward", "gift", "search", "shop_slot")

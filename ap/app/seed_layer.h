@@ -30,13 +30,21 @@ public:
     const SlotState& state() const { return state_; }
 private:
     void save();
+    // A failure inside the layer does not stop the game: it is noted once,
+    // written to the slot's errors.txt, and play goes on.
+    void failed(const char* where, const std::exception& e);
     std::filesystem::path file_;
     SlotState state_;
     Game game_;
     Link link_;
-    bool save_failed_=false;
+    rando::Session::Result serve(rando::Ram& ram, bool portuguese, std::uint64_t frame);
+    bool save_failed_=false, failure_noted_=false;
     std::vector<std::string> pending_;    // notes made outside the frame call
 };
+
+// Writes `what` with the time to `root/last-error.txt` (and stderr), for a
+// failure the game's general message does not name.
+void record_error(const std::filesystem::path& root, const std::string& what);
 
 // The layer for a slot about to be played: the slot's placement and state
 // from its folder, the catalog from the session's cartridges as the

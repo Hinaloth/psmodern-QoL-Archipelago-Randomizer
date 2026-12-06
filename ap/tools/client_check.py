@@ -29,6 +29,8 @@ ROOMS = {
     "solo-remote": [{"item_delivery": "remote_items", "cheap_key_items": True}],
     "solo-defaults": [{"progression_balancing": 50}],
     "two-players": [{"progressive_companions": True}, {"item_delivery": "remote_items", "npc_checks": True}],
+    "three-players": [{"progressive_companions": True, "npc_checks": True}, {"money_chests": True},
+                      {"item_delivery": "remote_items", "progressive_companions": True, "xp_items": True}],
 }
 
 BOOT = ("import sys, runpy; sys.path.insert(0, '.'); import ModuleUpdate; ModuleUpdate.update_ran = True; "
@@ -111,6 +113,13 @@ def main() -> int:
                         else:
                             want = (entry.item, entry.money, int(entry.companion), 0)
                         wrong += got.get(entry.id) != want
+                    # The game must be able to start the slot: the randomizer's
+                    # patch takes its placement, stand-ins and all.
+                    patch = subprocess.run([check, "--patch", rom, os.path.join(folder, "placement.txt")],
+                                           capture_output=True, text=True).stdout.strip()
+                    if patch != "patchable":
+                        print(f"{room} {name}: {patch}")
+                        wrong += 1
                     verdict = ""
                     if len(players) == 1 and not remote:
                         verdict = subprocess.run([check, rom, os.path.join(folder, "placement.txt")],

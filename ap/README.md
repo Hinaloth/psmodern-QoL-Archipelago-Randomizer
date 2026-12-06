@@ -91,11 +91,12 @@ same whether the server answers or not:
   without a server, and keeps trying to connect.
 - **Goal.** The ending tells the server the slot is done.
 
-Story gifts, buried items and shop slots hold only the slot's own items: the
-game finds them by the item it adds, so another player's item cannot stand
-there. With Remote Items they keep that item in place, and the server's copy
-is counted without being given twice. Other players' items at chests, fight
-rewards, people and joins are empty in the game (an empty chest, nothing
+Fight rewards, story gifts, buried items and shop slots hold only the slot's
+own items: the randomizer's patch writes an item number there (no empty
+stand-in), and the game finds gifts, buried items and sales by the item they
+add. With Remote Items they keep that item in place, and the server's copy is
+counted without being given twice. Other players' items at chests, money
+chests, people and joins are empty in the game (an empty chest, nothing
 given) and go to their owner.
 
 ## Item delivery
@@ -103,9 +104,10 @@ given) and go to their owner.
 The **Item Delivery** option decides where the slot's own items come from.
 With **Local Items** (the default) they sit in their chests, gifts and shops
 as in the randomizer, and only other players' items are stand-ins. With
-**Remote Items** the chests, fight rewards, people and joins of the slot are
+**Remote Items** the chests, money chests, people and joins of the slot are
 stand-ins and their items, the slot's own included, come from the server;
-gifts, buried items and shop slots keep the slot's own items in place. The
+fight rewards, gifts, buried items and shop slots keep the slot's own items
+in place. The
 client reads the choice from slot data (`item_delivery`: 0 local, 1 remote):
 the first connection connects with `items_handling` `0b101` and widens it to
 `0b111` for Remote Items; during play the link connects with the right one.
@@ -138,10 +140,11 @@ python ap/tools/client_check.py <archipelago> <build>/ap/psmodern_ap_connect \
   <build>/ap/psmodern_ap_check <US cartridge>
 ```
 
-It generates four rooms (solo with Local Items, solo with Remote Items, solo
-defaults, two players), connects every slot and compares each `placement.txt`
-with what the generator placed; solo Local Items slots must also be beatable
-by the randomizer's logic.
+It generates five rooms (solo with Local Items, solo with Remote Items, solo
+defaults, two and three players), connects every slot, compares each
+`placement.txt` with what the generator placed and checks that the
+randomizer's patch takes it (the game can start it); solo Local Items slots
+must also be beatable by the randomizer's logic.
 
 The play check works the same way:
 
@@ -159,6 +162,7 @@ again, and sends that location once the server is back.
 1. Export tool and apworld: done.
 2. Client connects and builds the slot's `placement.txt`: done.
 3. Sending checks, and 4. receiving items: done (offline queue, reconnects, notes).
-5. Other players' items: chests, fights, people and joins are empty in the
-   game; gifts, buried items and shops hold only the slot's own items.
+5. Other players' items: chests, money chests, people and joins are empty in
+   the game; fight rewards, gifts, buried items and shops hold only the
+   slot's own items.
 6. Shops showing another player's item. 7. Hints, DeathLink, messages. 8. Android.

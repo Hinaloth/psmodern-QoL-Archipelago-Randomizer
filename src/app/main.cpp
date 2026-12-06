@@ -669,11 +669,19 @@ int main(int argc,char** argv) {
                 if(!chosen) {result=0;break;}
 #ifdef PSMODERN_ARCHIPELAGO
                 if(chosen->archipelago) {
-                    const auto& start=*chosen->archipelago;
-                    const auto seeded=randomize_session(chosen->session,start.settings,start.folder);
-                    auto layer=ap::make_layer(start,chosen->session);
-                    std::cerr<<"Archipelago slot "<<layer->state().seed_name<<", player "<<layer->state().player<<": saves in "<<seeded.folder.string()<<'\n';
-                    result=play(seeded.session,&*display,{},{},seeded.folder,seeded.rando,layer);
+                    // A failure here is told in full and kept beside the slots
+                    // (archipelago/last-error.txt): the general message names no cause.
+                    try {
+                        const auto& start=*chosen->archipelago;
+                        const auto seeded=randomize_session(chosen->session,start.settings,start.folder);
+                        auto layer=ap::make_layer(start,chosen->session);
+                        std::cerr<<"Archipelago slot "<<layer->state().seed_name<<", player "<<layer->state().player<<": saves in "<<seeded.folder.string()<<'\n';
+                        result=play(seeded.session,&*display,{},{},seeded.folder,seeded.rando,layer);
+                    } catch(const std::exception& e) {
+                        ap::record_error(archipelago_folder(),e.what());
+                        message(std::string("Archipelago: ")+e.what());
+                        throw;
+                    }
                 } else
 #endif
                 if(chosen->randomizer) {

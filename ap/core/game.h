@@ -24,9 +24,9 @@
 // the bag is full, with the randomizer's "Bag full" note), meseta into the
 // purse, experience to the party (levels at once, then the game's refresh),
 // a Progressive Companion as the ALLY item, which the randomizer's session
-// turns into the next companion. With Remote Items the slot's own gifts,
-// buried items and shop slots stay in place, so the server's copies of those
-// are counted without being given again.
+// turns into the next companion. With Remote Items the slot's own fight
+// rewards, gifts, buried items and shop slots stay in place, so the server's
+// copies of those are counted without being given again.
 #pragma once
 #include "ap/core/state.h"
 #include "rando/session.h"
@@ -71,7 +71,7 @@ public:
     const rando::Placement& placement() const { return placement_; }
     bool in_slot(std::uint16_t location) const;
     // Whether a received item came from one of this slot's locations that
-    // keep their own item in place (Remote Items: gifts, buried items, shops).
+    // keep their own item in place (Remote Items: ap::kept_in_place()).
     bool kept_in_place(const ReceivedItem& r) const;
 private:
     std::optional<std::size_t> index_of(std::uint16_t id) const;

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ap/app/seed_layer.h"
+#include <chrono>
+#include <ctime>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -24,13 +26,35 @@ void ArchipelagoLayer::save() {
     }
 }
 
+void record_error(const std::filesystem::path& root, const std::string& what) {
+    std::cerr<<"Archipelago: "<<what<<"\n";
+    std::error_code error;
+    std::filesystem::create_directories(root,error);
+    std::ofstream out(root/"last-error.txt",std::ios::app);
+    const auto now=std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+    char stamp[32]{};
+    std::strftime(stamp,sizeof stamp,"%Y-%m-%d %H:%M:%S",std::localtime(&now));
+    out<<stamp<<"  "<<what<<"\n";
+}
+
+void ArchipelagoLayer::failed(const char* where, const std::exception& e) {
+    record_error(file_.parent_path(),std::string(where)+": "+e.what());
+    if(!failure_noted_) pending_.push_back(std::string("Archipelago error (")+where+"): "+e.what());
+    failure_noted_=true;
+}
+
 void ArchipelagoLayer::frame(bool portuguese, std::vector<std::string>& notes) {
     for(auto& note:pending_) notes.push_back(std::move(note));
     pending_.clear();
-    link_.poll(portuguese,notes);
+    try { link_.poll(portuguese,notes); } catch(const std::exception& e) { failed("link",e); }
 }
 
 rando::Session::Result ArchipelagoLayer::service(rando::Ram& ram, bool portuguese, std::uint64_t frame) {
+    try { return serve(ram,portuguese,frame); }
+    catch(const std::exception& e) { failed("service",e); return {}; }
+}
+
+rando::Session::Result ArchipelagoLayer::serve(rando::Ram& ram, bool portuguese, std::uint64_t frame) {
     rando::Session::Result result;
     const auto found=game_.found(ram,state_);
     if(!found.empty()) {
@@ -56,7 +80,8 @@ rando::Session::Result ArchipelagoLayer::service(rando::Ram& ram, bool portugues
 }
 
 bool ArchipelagoLayer::adding(rando::Ram&, std::uint16_t back, std::uint8_t item) {
-    return game_.adding(back,item,state_).skip;
+    try { return game_.adding(back,item,state_).skip; }
+    catch(const std::exception& e) { failed("item add",e); return item==0; }
 }
 
 void ArchipelagoLayer::shop_choice(std::optional<std::uint32_t> row, std::uint8_t item) { game_.shop_choice(row,item); }

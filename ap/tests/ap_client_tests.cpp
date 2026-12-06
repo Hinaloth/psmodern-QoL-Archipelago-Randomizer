@@ -13,6 +13,7 @@
 #include "ap/core/slot.h"
 #include "ap/core/state.h"
 #include "app/start_screen.h"
+#include "rando/patch.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -87,7 +88,7 @@ void slot_data(const rando::Catalog& catalog, const std::filesystem::path& sourc
     refuses([&] { ap::read_slot_data(slot_json(fp,ap::slot_format,R"(, "empty_chests": 3)"),catalog,1); },"an unknown choice is refused");
 }
 
-void placement(const rando::Catalog& catalog) {
+void placement(const rando::Catalog& catalog, const std::vector<std::uint8_t>& image) {
     const auto& locations=catalog.locations();
     ap::Slot slot;
     slot.settings.seed=5;
@@ -106,6 +107,22 @@ void placement(const rando::Catalog& catalog) {
     slot.delivery=ap::Delivery::remote_items;
     const auto remote=ap::build_placement(catalog,slot,scouted,1);
     check(remote.contents[0]==rando::Content{} && remote.contents[2]==rando::Content{},"Remote Items: every slot location is a stand-in");
+    // Every location holding another player's item, or a stand-in with
+    // Remote Items: the randomizer's patch must take it (the game starts).
+    {
+        std::map<std::uint16_t,ap::Scouted> all;
+        for(const auto& l:catalog.locations())
+            all[l.id]={ap::kept_in_place(l.kind) ? ap::base_id+rando::original_content(l).item+0 : ap::base_id+0x0F,
+                       ap::kept_in_place(l.kind) ? 1 : 2};
+        ap::Slot s2; s2.settings=slot.settings;
+        for(const auto delivery:{ap::Delivery::local_items,ap::Delivery::remote_items}) {
+            s2.delivery=delivery;
+            const auto stand_ins=ap::build_placement(catalog,s2,all,1);
+            bool patched=true;
+            try { (void)rando::patched_session_image(image,catalog,stand_ins); } catch(const std::exception&) { patched=false; }
+            check(patched,"the randomizer's patch takes a slot of stand-ins");
+        }
+    }
     const auto text=rando::write_placement(catalog,local);
     check(rando::read_placement(catalog,text)==local,"the placement round-trips through placement.txt");
 }
@@ -305,7 +322,7 @@ int main(int argc, char** argv) {
         const std::vector<std::uint8_t> image((std::istreambuf_iterator<char>(in)),{});
         const rando::Catalog catalog(image);
         slot_data(catalog,PSMODERN_SOURCE_DIR);
-        placement(catalog);
+        placement(catalog,image);
         game_side(catalog,image);
         if(argc>2) {
             app::RomList list;
