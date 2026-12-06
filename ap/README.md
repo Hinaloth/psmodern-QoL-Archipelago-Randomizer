@@ -30,6 +30,18 @@ IDs: locations are `0x50530000` plus the catalog's own ID; items are
 `0x50530000` plus the game's item number, `+0x100` Progressive Companion,
 `+0x101` Nothing, `+0x10000 + amount` meseta, `+0x20000 + amount` XP.
 
+## Item delivery
+
+The **Item Delivery** option decides where the slot's own items come from.
+With **Local Items** (the default) they sit in their chests, gifts and shops
+as in the randomizer, and only other players' items are stand-ins. With
+**Remote Items** every location of the slot is a stand-in and every item,
+the slot's own included, comes from the server. The client reads the choice
+from slot data (`item_delivery`: 0 local, 1 remote) and connects with the
+matching `items_handling` (`0b101` local, `0b111` remote). With Remote Items
+the randomizer's item restrictions (experience only in chests, and so on) are
+lifted, since the client hands over everything itself.
+
 ## Testing the world
 
 With an Archipelago source checkout and its requirements installed, link or

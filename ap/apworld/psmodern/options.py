@@ -51,8 +51,21 @@ class XPItems(Toggle):
     display_name = "XP as Item"
 
 
+class ItemDelivery(Choice):
+    """Where this slot's own items come from.
+    Local Items: they sit in their chests, gifts and shops as in the randomizer; only other players'
+    items are stand-ins, and those arrive from the server.
+    Remote Items: every location of this slot holds a stand-in, and every item, your own included,
+    comes from the server (so items found in your world also arrive when another client collects them)."""
+    display_name = "Item Delivery"
+    option_local_items = 0
+    option_remote_items = 1
+    default = 0
+
+
 @dataclass
 class PSModernOptions(PerGameCommonOptions):
+    item_delivery: ItemDelivery
     shop_stock: ShopStock
     money_chests: MoneyChests
     progressive_companions: ProgressiveCompanions

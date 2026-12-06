@@ -2,7 +2,9 @@
 # A slot written as the randomizer's own placement file (psmodern-placement 1,
 # rando/generator.cpp write_placement), so PSModern's randomizer can read it
 # as it reads a seed's. Another player's item at one of this slot's locations
-# is written as nothing here; the client gives it its stand-in.
+# is written as nothing here; the client gives it its stand-in. With Remote
+# Items every location of the slot is a stand-in, unless the file is for the
+# logic check (own_items=True), which needs the slot's own contents.
 from __future__ import annotations
 
 from . import items, locations
@@ -49,7 +51,7 @@ def content_of(item) -> tuple[int, int, int, int]:
     return number, 0, 0, 0
 
 
-def placement_text(world, seed: int) -> str:
+def placement_text(world, seed: int, own_items: bool = False) -> str:
     lines = ["psmodern-placement 1", f"settings {settings_text(seed, world.options)}", "seeded 1"]
     placed = {location.address - items.BASE_ID: location.item
               for location in world.multiworld.get_locations(world.player) if location.address is not None}
@@ -57,6 +59,8 @@ def placement_text(world, seed: int) -> str:
         if entry.id in placed:
             item = placed[entry.id]
             own = item is not None and item.player == world.player and item.game == items.GAME
+            if world.options.item_delivery == world.options.item_delivery.option_remote_items and not own_items:
+                own = False
             content = content_of(item) if own else (0, 0, 0, 0)
             shuffled = 1
         else:

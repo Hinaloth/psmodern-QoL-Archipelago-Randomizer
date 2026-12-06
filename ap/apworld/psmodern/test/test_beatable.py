@@ -29,7 +29,7 @@ class BeatableByTheRandomizer(WorldTestBase):
             from Fill import distribute_items_restrictive
             distribute_items_restrictive(self.multiworld)
             with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as out:
-                out.write(placement_text(self.world, seed))
+                out.write(placement_text(self.world, seed, own_items=True))
                 path = out.name
             try:
                 result = subprocess.run([CHECKER, ROM, path], capture_output=True, text=True)
@@ -66,6 +66,10 @@ class BeatableByTheRandomizer(WorldTestBase):
     def test_everything_cheap(self) -> None:
         self.check({"shop_stock": True, "money_chests": True, "progressive_companions": True, "npc_checks": True,
                     "cheap_key_items": True, "empty_chests": "filled", "xp_items": True}, range(20, 25))
+
+    def test_remote_items(self) -> None:
+        self.check({"item_delivery": "remote_items", "money_chests": True, "progressive_companions": True,
+                    "npc_checks": True, "empty_chests": "shuffled", "xp_items": True}, range(40, 45))
 
     def test_shops_off(self) -> None:
         self.check({"shop_stock": False, "progressive_companions": True}, range(30, 35))

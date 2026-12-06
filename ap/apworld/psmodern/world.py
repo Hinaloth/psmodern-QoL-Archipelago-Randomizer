@@ -51,7 +51,8 @@ class PSModernWorld(World):
                                                       self.location_name_to_id[locations.full_name(entry)], menu)
                 if entry.missable:
                     location.progress_type = LocationProgressType.EXCLUDED
-                location.item_rule = self._accepts(entry)
+                if not self.options.item_delivery == self.options.item_delivery.option_remote_items:
+                    location.item_rule = self._accepts(entry)
             else:
                 # Left as in the original game: it matters only when its content
                 # is something the logic counts.
@@ -64,7 +65,9 @@ class PSModernWorld(World):
             menu.locations.append(location)
 
     def _accepts(self, entry: locations.Entry):
-        """What of this slot's own items a location can hold (rando/generator.cpp, accepts())."""
+        """What of this slot's own items a location can hold (rando/generator.cpp, accepts()).
+        Only with Local Items: the randomizer gives a companion, meseta or experience only where it
+        can. With Remote Items the client hands over everything, so anything goes anywhere."""
         chest = entry.kind in ("item_chest", "money_chest")
         delivered = entry.kind in ("npc", "join")
         player = self.player
@@ -121,7 +124,7 @@ class PSModernWorld(World):
         self.multiworld.completion_condition[self.player] = rules.make_rule(data.GOAL, self.player)
 
     def fill_slot_data(self) -> Mapping[str, Any]:
-        slot = self.options.as_dict("shop_stock", "money_chests", "progressive_companions", "npc_checks",
+        slot = self.options.as_dict("item_delivery", "shop_stock", "money_chests", "progressive_companions", "npc_checks",
                                     "cheap_key_items", "empty_chests", "xp_items")
         slot["format"] = data.FORMAT
         slot["catalog"] = data.FINGERPRINT

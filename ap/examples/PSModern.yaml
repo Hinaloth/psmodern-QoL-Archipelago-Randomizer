@@ -3,6 +3,7 @@
 name: Player
 game: Phantasy Star (PSModern)
 Phantasy Star (PSModern):
+  item_delivery: local_items    # local_items: your items sit in your chests; remote_items: all come from the server
   shop_stock: true              # shuffle what the shops sell
   money_chests: false           # shuffle the money in dungeon chests too
   progressive_companions: false # Myau, Odin and Noah become items

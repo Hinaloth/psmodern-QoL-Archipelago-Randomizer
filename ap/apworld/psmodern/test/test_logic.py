@@ -70,6 +70,25 @@ class CompanionsOff(WorldTestBase):
     options = {"progressive_companions": False, "npc_checks": True, "xp_items": True, "empty_chests": "filled"}
 
 
+class RemoteItems(WorldTestBase):
+    game = items.GAME
+    options = {"item_delivery": "remote_items", "progressive_companions": True, "xp_items": True,
+               "money_chests": True, "empty_chests": "shuffled"}
+
+    def test_every_location_is_a_stand_in(self) -> None:
+        from ..placement import placement_text
+        from Fill import distribute_items_restrictive
+        distribute_items_restrictive(self.multiworld)
+        game = [line.split() for line in placement_text(self.world, 3).splitlines() if line.startswith("location ")]
+        shuffled = [words for words in game if words[5] == "1"]
+        self.assertTrue(shuffled)
+        self.assertTrue(all(words[2:5] == ["0", "0", "0"] and len(words) == 6 for words in shuffled))
+        check = [line.split() for line in placement_text(self.world, 3, own_items=True).splitlines()
+                 if line.startswith("location ")]
+        self.assertTrue(any(words[5] == "1" and words[2:5] != ["0", "0", "0"] for words in check))
+        self.assertEqual(self.world.fill_slot_data()["item_delivery"], 1)
+
+
 class ShopsOff(WorldTestBase):
     game = items.GAME
     options = {"shop_stock": False, "money_chests": True, "progressive_companions": True}
