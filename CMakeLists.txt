@@ -1356,3 +1356,6 @@ if(BUILD_TESTING)
     endforeach()
   endif()
 endif()
+
+# The Archipelago layer (ap/), built on the randomizer without changing it.
+add_subdirectory(ap)

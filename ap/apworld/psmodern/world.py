@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Phantasy Star (Sega Master System, 1987), as played in PSModern.
+
+The world's locations, items and rules come from PSModern's randomizer catalog
+(data.py, written by psmodern_ap_export), so the multiworld and the game agree
+on every location and requirement."""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from BaseClasses import ItemClassification, LocationProgressType, Region
+from worlds.AutoWorld import WebWorld, World
+
+from . import data, items, locations, rules
+from .options import PSModernOptions
+
+
+class PSModernWeb(WebWorld):
+    game = items.GAME
+
+
+class PSModernWorld(World):
+    """Phantasy Star for the Master System, played through PSModern with the player's own cartridge."""
+
+    game = items.GAME
+    web = PSModernWeb()
+    options_dataclass = PSModernOptions
+    options: PSModernOptions
+    item_name_to_id = items.ITEM_NAME_TO_ID
+    location_name_to_id = locations.LOCATION_NAME_TO_ID
+    origin_region_name = "Menu"
+
+    def create_item(self, name: str) -> items.PSModernItem:
+        return items.PSModernItem(name, items.classification(name), self.item_name_to_id[name], self.player)
+
+    def get_filler_item_name(self) -> str:
+        return items.ITEM_NAMES[self.random.choice(items.EVERYDAY)]
+
+    def _active(self) -> list[locations.Entry]:
+        return [e for e in locations.ENTRIES if locations.active(e, self.options)]
+
+    def create_regions(self) -> None:
+        menu = Region("Menu", self.player, self.multiworld)
+        self.multiworld.regions.append(menu)
+        party = 0 if self.options.cheap_key_items else 3
+        for entry in locations.ENTRIES:
+            shop_party = party if entry.kind == "shop_slot" else 0
+            if locations.active(entry, self.options):
+                location = locations.PSModernLocation(self.player, locations.full_name(entry),
+                                                      self.location_name_to_id[locations.full_name(entry)], menu)
+                if entry.missable:
+                    location.progress_type = LocationProgressType.EXCLUDED
+                location.item_rule = self._accepts(entry)
+            else:
+                # Left as in the original game: it matters only when its content
+                # is something the logic counts.
+                content = items.name_of(entry.item, entry.money, entry.companion, 0)
+                if content not in items.PROGRESSION:
+                    continue
+                location = locations.PSModernLocation(self.player, "Original: " + locations.full_name(entry), None, menu)
+                location.place_locked_item(items.PSModernItem(content, ItemClassification.progression, None, self.player))
+            location.access_rule = rules.make_rule(entry.requirement, self.player, shop_party)
+            menu.locations.append(location)
+
+    def _accepts(self, entry: locations.Entry):
+        """What of this slot's own items a location can hold (rando/generator.cpp, accepts())."""
+        chest = entry.kind in ("item_chest", "money_chest")
+        delivered = entry.kind in ("npc", "join")
+        player = self.player
+
+        def accepts(item) -> bool:
+            if item.player != player or item.game != items.GAME:
+                return True
+            name = item.name
+            if name == items.PROGRESSIVE_COMPANION:
+                return chest or entry.kind == "fight_reward" or delivered
+            if name.endswith(" XP"):
+                return chest and entry.has_record
+            if name.endswith(" Meseta"):
+                return chest or delivered
+            if name == items.NOTHING:
+                return entry.kind == "item_chest"
+            return True
+        return accepts
+
+    def create_items(self) -> None:
+        contents: list[tuple[int, int, bool, int]] = []
+        for entry in self._active():
+            content = (entry.item, entry.money, entry.companion, 0)
+            if entry.empty_chest and self.options.empty_chests == self.options.empty_chests.option_filled:
+                content = (self.random.choice((0x24, 0x24, 0x24, 0x25, 0x25, 0x25, 0x27, 0x27, 0x28, 0x29)), 0, False, 0)
+            contents.append(content)
+        if self.options.xp_items:
+            everyday = [k for k, (item, money, companion, _) in enumerate(contents)
+                        if item in items.EVERYDAY or (not item and not companion and 0 < money <= 100)]
+            self.random.shuffle(everyday)
+            spare = iter(everyday)
+            for amount, count in items.XP_BUNDLES:
+                for _ in range(count):
+                    k = next(spare, None)
+                    if k is None:
+                        contents.append((0, 0, False, amount))
+                    else:
+                        contents[k] = (0, 0, False, amount)
+        # One copy of each key item is progression (two of the Laconian Pot);
+        # the others are filler, as in the randomizer.
+        seen: dict[str, int] = {}
+        pool = []
+        for content in contents:
+            name = items.name_of(*content)
+            item = self.create_item(name)
+            if name in items.PROGRESSION and name != items.PROGRESSIVE_COMPANION:
+                seen[name] = seen.get(name, 0) + 1
+                if seen[name] > (2 if name == items.ITEM_NAMES[rules.POT] else 1):
+                    item.classification = ItemClassification.filler
+            pool.append(item)
+        self.multiworld.itempool += pool
+
+    def set_rules(self) -> None:
+        self.multiworld.completion_condition[self.player] = rules.make_rule(data.GOAL, self.player)
+
+    def fill_slot_data(self) -> Mapping[str, Any]:
+        slot = self.options.as_dict("shop_stock", "money_chests", "progressive_companions", "npc_checks",
+                                    "cheap_key_items", "empty_chests", "xp_items")
+        slot["format"] = data.FORMAT
+        slot["catalog"] = data.FINGERPRINT
+        return slot

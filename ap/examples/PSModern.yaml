@@ -1,0 +1,12 @@
+# A player file for Archipelago's generator. Put it in Archipelago's Players
+# folder (with psmodern.apworld installed) and change the name.
+name: Player
+game: Phantasy Star (PSModern)
+Phantasy Star (PSModern):
+  shop_stock: true              # shuffle what the shops sell
+  money_chests: false           # shuffle the money in dungeon chests too
+  progressive_companions: false # Myau, Odin and Noah become items
+  npc_checks: false             # five people each give an item once
+  cheap_key_items: false        # a key item costs 1 meseta in a shop
+  empty_chests: vanilla         # vanilla, shuffled or filled
+  xp_items: false               # experience bundles in chests

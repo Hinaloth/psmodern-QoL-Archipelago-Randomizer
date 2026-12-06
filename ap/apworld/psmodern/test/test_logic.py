@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The world's rules against the randomizer's own logic: logic_cases.json (from
+# psmodern_ap_export) holds random item sets with the locations the
+# randomizer lets the party use with each, for both values of cheap key items.
+import json
+import os
+
+from BaseClasses import CollectionState
+from test.bases import WorldTestBase
+
+from .. import data, items, locations, rules
+
+with open(os.path.join(os.path.dirname(__file__), "logic_cases.json")) as cases:
+    CASES = json.load(cases)
+
+
+class EverythingOn(WorldTestBase):
+    game = items.GAME
+    options = {"shop_stock": True, "money_chests": True, "progressive_companions": True,
+               "npc_checks": True, "cheap_key_items": False, "empty_chests": "shuffled", "xp_items": True}
+    cheap = False
+
+    def state_with(self, have: list[int]) -> CollectionState:
+        state = CollectionState(self.multiworld)
+        companions = 0
+        for number in have:
+            if number == rules.SECOND_POT:
+                continue
+            if rules.COMPANION_1 <= number <= rules.COMPANION_3:
+                companions = max(companions, number - rules.COMPANION_1 + 1)
+                continue
+            if number in items.ITEM_NAMES:
+                state.collect(self.world.create_item(items.ITEM_NAMES[number]), prevent_sweep=True)
+        if rules.SECOND_POT in have:
+            state.collect(self.world.create_item(items.ITEM_NAMES[rules.POT]), prevent_sweep=True)
+        for _ in range(companions):
+            state.collect(self.world.create_item(items.PROGRESSIVE_COMPANION), prevent_sweep=True)
+        return state
+
+    def test_rules_match_the_randomizer(self) -> None:
+        by_id = {}
+        for location in self.multiworld.get_locations(self.player):
+            if location.address is not None:
+                by_id[location.address - items.BASE_ID] = location
+        checked = 0
+        for case in CASES:
+            if case["cheap"] != self.cheap:
+                continue
+            state = self.state_with(case["have"])
+            usable = set(case["usable"])
+            for number, location in by_id.items():
+                self.assertEqual(location.access_rule(state), number in usable,
+                                 f"{location.name} with {case['have']}")
+                checked += 1
+            self.assertEqual(self.multiworld.completion_condition[self.player](state), case["goal"])
+        self.assertGreater(checked, 0)
+
+
+class EverythingOnCheapKeys(EverythingOn):
+    options = dict(EverythingOn.options, cheap_key_items=True)
+    cheap = True
+
+
+class Defaults(WorldTestBase):
+    game = items.GAME
+
+
+class CompanionsOff(WorldTestBase):
+    game = items.GAME
+    options = {"progressive_companions": False, "npc_checks": True, "xp_items": True, "empty_chests": "filled"}
+
+
+class ShopsOff(WorldTestBase):
+    game = items.GAME
+    options = {"shop_stock": False, "money_chests": True, "progressive_companions": True}
