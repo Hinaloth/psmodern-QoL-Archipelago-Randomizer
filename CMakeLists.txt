@@ -1363,12 +1363,11 @@ if(MINGW AND TARGET psmodern_ap_app)
   # The Archipelago client's OpenSSL and zlib, and a CA bundle for wss://
   # (cacert.pem), beside psmodern.exe as the other runtime DLLs.
   get_filename_component(_compiler_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
-  foreach(_runtime libssl-3-x64.dll libcrypto-3-x64.dll zlib1.dll)
-    find_file(_ap_runtime_${_runtime} NAMES "${_runtime}" PATHS "${_compiler_bin}" NO_DEFAULT_PATH)
-    if(_ap_runtime_${_runtime})
-      add_custom_command(TARGET psmodern POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${_ap_runtime_${_runtime}}" $<TARGET_FILE_DIR:psmodern>)
-    endif()
+  # The DLL names carry OpenSSL's major version (libssl-3-x64.dll, libssl-4-x64.dll).
+  file(GLOB _ap_runtimes "${_compiler_bin}/libssl-*-x64.dll" "${_compiler_bin}/libcrypto-*-x64.dll" "${_compiler_bin}/zlib1.dll")
+  foreach(_runtime ${_ap_runtimes})
+    add_custom_command(TARGET psmodern POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      "${_runtime}" $<TARGET_FILE_DIR:psmodern>)
   endforeach()
   find_file(_ap_ca_bundle NAMES ca-bundle.crt PATHS "${_compiler_bin}/../etc/ssl/certs" NO_DEFAULT_PATH)
   if(_ap_ca_bundle)
