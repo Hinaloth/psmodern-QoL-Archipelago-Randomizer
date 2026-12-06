@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ap/client/network.h"
+// asio's deprecated rfc2818_verification reads OpenSSL structures that
+// OpenSSL 4 made opaque (MSYS2 ships 4.x). Nothing here uses it (the TLS
+// layer verifies with host_name_verification), so its header is skipped by
+// defining its include guard first. The vendored asio stays unchanged.
+#define ASIO_SSL_RFC2818_VERIFICATION_HPP
 #include <apclient.hpp>
 #include <apuuid.hpp>
 #include <filesystem>
