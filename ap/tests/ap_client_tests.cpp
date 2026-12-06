@@ -86,6 +86,9 @@ void slot_data(const rando::Catalog& catalog, const std::filesystem::path& sourc
     refuses([&] { ap::read_slot_data("not json",catalog,1); },"text that is not JSON is refused");
     refuses([&] { ap::read_slot_data(R"({"format": 1, "catalog": ")"+fp+"\"}",catalog,1); },"missing settings are refused");
     refuses([&] { ap::read_slot_data(slot_json(fp,ap::slot_format,R"(, "empty_chests": 3)"),catalog,1); },"an unknown choice is refused");
+    check(ap::read_slot_data(slot_json(fp,ap::slot_format,R"(, "link_groups": [3, 5])"),catalog,1).link_groups==std::set<int>{3,5},
+          "item link groups come from the slot data");
+    check(slot.link_groups.empty(),"no link groups without the key");
 }
 
 void placement(const rando::Catalog& catalog, const std::vector<std::uint8_t>& image) {
@@ -122,6 +125,16 @@ void placement(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
             try { (void)rando::patched_session_image(image,catalog,stand_ins); } catch(const std::exception&) { patched=false; }
             check(patched,"the randomizer's patch takes a slot of stand-ins");
         }
+    }
+    // An item link group's item counts as the slot's own.
+    {
+        ap::Slot linked=slot;
+        linked.delivery=ap::Delivery::local_items;
+        linked.link_groups={3};
+        auto with_group=scouted;
+        with_group[locations[1].id]={ap::base_id+0x0F,3};
+        check(ap::build_placement(catalog,linked,with_group,1).contents[1]==rando::Content{0x0F,0,false,0},
+              "an item link group's item is placed like the slot's own");
     }
     const auto text=rando::write_placement(catalog,local);
     check(rando::read_placement(catalog,text)==local,"the placement round-trips through placement.txt");
@@ -249,6 +262,23 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
     check(xp.peek(rando::party::leader+rando::party::level)>1 && !r.calls.empty() && r.calls[0].routine==rando::party::refresh,
           "Alis gains her levels at once, then the game's refresh");
 
+    // An item link group's item found at one of the slot's own chests was
+    // given there: the server's copy is counted, not given again.
+    {
+        ap::Slot linked;
+        linked.settings=slot.settings;
+        linked.link_groups={3};
+        auto with_group=scouted;
+        with_group[chest.id]={ap::base_id+0x0F,3};
+        ap::Game lg(catalog,ap::build_placement(catalog,linked,with_group,1),ap::Delivery::local_items,1,image);
+        FakeRam lr(image);
+        ap::SlotState s4; s4.player=1;
+        s4.received={{ap::base_id+0x0F,1,ap::base_id+chest.id},{ap::base_id+0x0F,2,ap::base_id+chest.id}};
+        lg.deliver(lr,s4,false,0);
+        check(ap::Game::given(lr)==1 && lr.peek(rando::party::inventory_count)==0,"a linked item found here is not given twice");
+        lg.deliver(lr,s4,false,1);
+        check(lr.peek(rando::party::inventory_count)==1,"the same item found by another player is given");
+    }
     // Remote Items: the slot's own gift is kept in place, the server's copy is counted silently.
     slot.delivery=ap::Delivery::remote_items;
     const auto remote=ap::build_placement(catalog,slot,scouted,1);

@@ -61,7 +61,7 @@ def placement_text(world, seed: int, own_items: bool = False) -> str:
     for entry in locations.ENTRIES:
         if entry.id in placed:
             item = placed[entry.id]
-            own = item is not None and item.player == world.player and item.game == items.GAME
+            own = item is not None and world.own(item)
             if world.options.item_delivery == world.options.item_delivery.option_remote_items and not own_items \
                     and entry.kind not in locations.KEPT_IN_PLACE:
                 own = False

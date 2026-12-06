@@ -12,6 +12,7 @@ logic can finish it).
 """
 from __future__ import annotations
 
+import json
 import os
 import pickle
 import socket
@@ -29,6 +30,8 @@ ROOMS = {
     "solo-remote": [{"item_delivery": "remote_items", "cheap_key_items": True}],
     "solo-defaults": [{"progression_balancing": 50}],
     "two-players": [{"progressive_companions": True}, {"item_delivery": "remote_items", "npc_checks": True}],
+    "item-links": [{"item_links": [{"name": "Link", "item_pool": ["Everything"], "link_replacement": True,
+                                    "replacement_item": None}]}] * 2,
     "three-players": [{"progressive_companions": True, "npc_checks": True}, {"money_chests": True},
                       {"item_delivery": "remote_items", "progressive_companions": True, "xp_items": True}],
 }
@@ -46,7 +49,11 @@ def free_port() -> int:
 def yaml_text(name: str, options: dict) -> str:
     lines = [f"name: {name}", "game: Phantasy Star (PSModern)", "Phantasy Star (PSModern):"]
     for key, value in options.items():
-        lines.append(f"  {key}: {str(value).lower() if isinstance(value, bool) else value}")
+        if isinstance(value, (list, dict)):
+            value = json.dumps(value)                    # YAML reads JSON as it is
+        elif isinstance(value, bool):
+            value = str(value).lower()
+        lines.append(f"  {key}: {value}")
     return "\n".join(lines) + "\n"
 
 
@@ -95,6 +102,7 @@ def main() -> int:
                     folder = result.stdout.strip().splitlines()[-1]  # the library logs to stdout too
                     placed = multidata["locations"][player]
                     remote = multidata["slot_data"][player]["item_delivery"] == 1
+                    mine = {player, *multidata["slot_data"][player].get("link_groups", [])}
                     got = {}
                     with open(os.path.join(folder, "placement.txt")) as f:
                         for line in f:
@@ -108,7 +116,7 @@ def main() -> int:
                             item, owner = placed[address][:2]
                             kept = entry.kind in locations.KEPT_IN_PLACE
                             c = content_of(SimpleNamespace(name=id_to_name[item])) \
-                                if owner == player and (not remote or kept) else (0, 0, 0, 0)
+                                if owner in mine and (not remote or kept) else (0, 0, 0, 0)
                             want = (c[0], c[1], c[2], 1) + ((c[3],) if c[3] else ())
                         else:
                             want = (entry.item, entry.money, int(entry.companion), 0)

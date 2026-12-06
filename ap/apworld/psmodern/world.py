@@ -70,9 +70,8 @@ class PSModernWorld(World):
                 if entry.kind in locations.KEPT_IN_PLACE:
                     # Fight rewards, story gifts, buried items and shop slots
                     # hold only this slot's own items (locations.KEPT_IN_PLACE).
-                    accepts, player = self._accepts(entry), self.player
-                    location.item_rule = lambda item, accepts=accepts: \
-                        item.player == player and item.game == items.GAME and accepts(item)
+                    accepts, own = self._accepts(entry), self.own
+                    location.item_rule = lambda item, accepts=accepts: own(item) and accepts(item)
                 elif not self.options.item_delivery == self.options.item_delivery.option_remote_items:
                     location.item_rule = self._accepts(entry)
             else:
@@ -93,10 +92,9 @@ class PSModernWorld(World):
         locations that keep their own item in place (locations.KEPT_IN_PLACE)."""
         chest = entry.kind in ("item_chest", "money_chest")
         delivered = entry.kind in ("npc", "join")
-        player = self.player
 
         def accepts(item) -> bool:
-            if item.player != player or item.game != items.GAME:
+            if not self.own(item):
                 return True
             name = item.name
             if name == items.PROGRESSIVE_COMPANION:
@@ -160,8 +158,20 @@ class PSModernWorld(World):
     SLOT_OPTIONS = ("item_delivery", "shop_stock", "money_chests", "progressive_companions", "npc_checks",
                     "cheap_key_items", "empty_chests", "xp_items")
 
+    def link_groups(self) -> list[int]:
+        """The item link groups this slot is in (their slot numbers)."""
+        return sorted(group for group, data in self.multiworld.groups.items() if self.player in data["players"])
+
+    def own(self, item) -> bool:
+        """Whether an item is this slot's to place in its own game: its own, or one of an item link
+        group it is in (the game gives it in place, and the client counts the server's copy as given)."""
+        if item.game != items.GAME:
+            return False
+        return item.player == self.player or item.player in self.link_groups()
+
     def fill_slot_data(self) -> Mapping[str, Any]:
         slot = self.options.as_dict(*self.SLOT_OPTIONS)
+        slot["link_groups"] = self.link_groups()
         slot["format"] = data.FORMAT
         slot["catalog"] = data.FINGERPRINT
         return slot

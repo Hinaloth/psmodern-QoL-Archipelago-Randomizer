@@ -119,6 +119,10 @@ Slot read_slot_data(const std::string& text, const Catalog& catalog, std::uint64
     const int delivery=number("item_delivery");
     if(delivery<0 || delivery>1) throw std::runtime_error("The slot's item delivery setting is unknown.");
     slot.delivery=static_cast<Delivery>(delivery);
+    if(data.contains("link_groups")) {
+        if(!data["link_groups"].is_array()) throw std::runtime_error("The slot's settings have unreadable item links.");
+        for(const auto& g:data["link_groups"]) if(g.is_number_integer()) slot.link_groups.insert(g.get<int>());
+    }
     return slot;
 }
 
@@ -137,7 +141,8 @@ Placement build_placement(const Catalog& catalog, const Slot& slot, const std::m
         // and shop slots keep their item in place (kept_in_place()).
         const bool kept=kept_in_place(l.kind);
         Content c;
-        if(at->second.player==own_player && (slot.delivery==Delivery::local_items || kept))
+        const bool own=at->second.player==own_player || slot.link_groups.count(at->second.player);
+        if(own && (slot.delivery==Delivery::local_items || kept))
             if(const auto own=content_of(at->second.item)) c=*own;
         p.contents.push_back(c);
         p.shuffled.push_back(true);

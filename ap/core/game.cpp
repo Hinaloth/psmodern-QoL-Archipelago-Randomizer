@@ -61,13 +61,14 @@ bool Game::in_slot(std::uint16_t location) const {
     return i && *i<placement_.shuffled.size() && placement_.shuffled[*i];
 }
 
-bool Game::kept_in_place(const ReceivedItem& r) const {
-    if(delivery_!=Delivery::remote_items || r.player!=player_) return false;
+bool Game::given_in_place(const ReceivedItem& r) const {
+    if(r.player!=player_) return false;
     const auto id=r.location-base_id;
     if(id<0 || id>0xFFFF) return false;
     const auto i=index_of(static_cast<std::uint16_t>(id));
     if(!i || !placement_.shuffled[*i]) return false;
-    return ap::kept_in_place(catalog_.locations()[*i].kind);
+    const auto c=content_of(r.item);
+    return c && !(*c==Content{}) && placement_.contents[*i]==*c;
 }
 
 void Game::shop_choice(std::optional<std::uint32_t> row, std::uint8_t item) {
@@ -189,7 +190,7 @@ Session::Result Game::deliver(Ram& ram, const SlotState& state, bool portuguese,
     const auto& r=state.received[n];
     const auto advance=[&] { put(ram,save_tail::received,n+1); };
     const auto c=content_of(r.item);
-    if(kept_in_place(r) || !c) { advance(); return result; }
+    if(given_in_place(r) || !c) { advance(); return result; }
     const std::string from=r.player!=0 && r.player!=player_ ? (portuguese ? " de " : " from ")+state.player_name(r.player) : "";
     const auto received=[&](const std::string& what) {
         result.notices.push_back((portuguese ? "Recebeu " : "Received ")+what+from);

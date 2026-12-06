@@ -92,7 +92,8 @@ same whether the server answers or not:
 - **Goal.** The ending tells the server the slot is done.
 
 Fight rewards, story gifts, buried items and shop slots hold only the slot's
-own items: the randomizer's patch writes an item number there (no empty
+own items (or those of an item link group it is in, which count as its own:
+given in place, the server's copy counted as given): the randomizer's patch writes an item number there (no empty
 stand-in), and the game finds gifts, buried items and sales by the item they
 add. With Remote Items they keep that item in place, and the server's copy is
 counted without being given twice. Other players' items at chests, money
@@ -140,8 +141,8 @@ python ap/tools/client_check.py <archipelago> <build>/ap/psmodern_ap_connect \
   <build>/ap/psmodern_ap_check <US cartridge>
 ```
 
-It generates five rooms (solo with Local Items, solo with Remote Items, solo
-defaults, two and three players), connects every slot, compares each
+It generates six rooms (solo with Local Items, solo with Remote Items, solo
+defaults, two and three players, two players linking every item), connects every slot, compares each
 `placement.txt` with what the generator placed and checks that the
 randomizer's patch takes it (the game can start it); solo Local Items slots
 must also be beatable by the randomizer's logic.

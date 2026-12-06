@@ -149,3 +149,43 @@ class TrackerRebuild(WorldTestBase):
         self.assertEqual(original, again)
         for name in self.world.SLOT_OPTIONS:
             self.assertEqual(getattr(rebuilt.worlds[1].options, name).value, getattr(self.world.options, name).value)
+
+
+class ItemLinks(WorldTestBase):
+    """Two slots linking every item (Archipelago's own item link test, for this world): the
+    locations that hold only the slot's own items take the group's items too."""
+    game = items.GAME
+
+    def test_link_fill(self) -> None:
+        from argparse import Namespace
+        from BaseClasses import MultiWorld
+        from Options import ItemLinks as LinkOption
+        from worlds import AutoWorld
+        from worlds.AutoWorld import call_all
+        from Fill import distribute_items_restrictive
+        world = AutoWorld.AutoWorldRegister.world_types[self.game]
+        for replace in (True, False):
+            for seed in range(3):
+                mw = MultiWorld(2)
+                mw.game = {1: self.game, 2: self.game}
+                mw.player_name = {1: "Linker 1", 2: "Linker 2"}
+                mw.set_seed(seed)
+                group = [{"name": "Link", "item_pool": ["Everything"], "link_replacement": replace,
+                          "replacement_item": None}]
+                args = Namespace()
+                for name, option in world.options_dataclass.type_hints.items():
+                    setattr(args, name, {1: option.from_any(option.default), 2: option.from_any(option.default)})
+                setattr(args, "item_links", {1: LinkOption.from_any(group), 2: LinkOption.from_any(group)})
+                mw.set_options(args)
+                mw.set_item_links()
+                mw.state = CollectionState(mw)
+                for step in ("generate_early", "create_regions", "create_items", "set_rules", "connect_entrances",
+                             "generate_basic"):
+                    call_all(mw, step)
+                mw.link_items()
+                mw._all_state = None
+                call_all(mw, "pre_fill")
+                distribute_items_restrictive(mw)
+                call_all(mw, "post_fill")
+                self.assertTrue(mw.can_beat_game(CollectionState(mw)))
+                self.assertEqual(mw.worlds[1].fill_slot_data()["link_groups"], [3])

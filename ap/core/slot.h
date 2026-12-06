@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 
 namespace psmodern::ap {
@@ -19,7 +20,7 @@ namespace psmodern::ap {
 inline constexpr std::int64_t base_id=0x50530000;
 inline constexpr std::int64_t companion_offset=0x100, nothing_offset=0x101, money_offset=0x10000, xp_offset=0x20000;
 // The slot data's format (data.py FORMAT), raised when its meaning changes.
-inline constexpr int slot_format=3;   // 3: fight rewards, gifts, buried items and shops hold only the slot's own items
+inline constexpr int slot_format=4;   // 4: link_groups; 3: fight rewards, gifts, buried items and shops hold only own items
 inline constexpr const char* game_name="Phantasy Star (PSModern)";
 
 // The catalog written as the apworld's data (data.py without its header),
@@ -36,6 +37,9 @@ enum class Delivery : std::uint8_t { local_items, remote_items };
 struct Slot {
     rando::Settings settings;
     Delivery delivery=Delivery::local_items;
+    // The item link groups the slot is in: their items count as its own in
+    // its game (given in place; the server's copy is counted as given).
+    std::set<int> link_groups;
 };
 // The slot's settings from its slot data (JSON text). The settings' seed is
 // the number given; it only names the slot in the spoiler. Throws
@@ -57,7 +61,8 @@ struct Scouted {
 bool kept_in_place(rando::LocationKind kind);
 
 // The slot as the randomizer's placement: each scouted location (keyed by
-// catalog ID) holds the slot's own item, or nothing when the item is another
+// catalog ID) holds the slot's own item (or one of its item link groups'), or
+// nothing when the item is another
 // player's or, with Remote Items, when the location is a chest, a money chest,
 // a person or a join (the kept_in_place() kinds hold only the slot's own items
 // and keep them); the locations the slot does not have keep their original
