@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from BaseClasses import ItemClassification, LocationProgressType, Region
+from Fill import fill_restrictive
 from worlds.AutoWorld import WebWorld, World
 
 from . import data, items, locations, rules
@@ -30,6 +31,21 @@ class PSModernWorld(World):
     item_name_to_id = items.ITEM_NAME_TO_ID
     location_name_to_id = locations.LOCATION_NAME_TO_ID
     origin_region_name = "Menu"
+    # Universal Tracker can rebuild this world from slot data alone.
+    ut_can_gen_without_yaml = True
+
+    def generate_early(self) -> None:
+        # Universal Tracker passes the slot data back: the options come from it.
+        passthrough = getattr(self.multiworld, "re_gen_passthrough", {})
+        if self.game in passthrough:
+            slot = passthrough[self.game]
+            for name in self.SLOT_OPTIONS:
+                if name in slot:
+                    getattr(self.options, name).value = slot[name]
+
+    @staticmethod
+    def interpret_slot_data(slot_data: dict[str, Any]) -> dict[str, Any]:
+        return slot_data
 
     def create_item(self, name: str) -> items.PSModernItem:
         return items.PSModernItem(name, items.classification(name), self.item_name_to_id[name], self.player)
@@ -106,26 +122,39 @@ class PSModernWorld(World):
                         contents.append((0, 0, False, amount))
                     else:
                         contents[k] = (0, 0, False, amount)
-        # One copy of each key item is progression (two of the Laconian Pot);
-        # the others are filler, as in the randomizer.
-        seen: dict[str, int] = {}
-        pool = []
-        for content in contents:
-            name = items.name_of(*content)
-            item = self.create_item(name)
-            if name in items.PROGRESSION and name != items.PROGRESSIVE_COMPANION:
-                seen[name] = seen.get(name, 0) + 1
-                if seen[name] > (2 if name == items.ITEM_NAMES[rules.POT] else 1):
-                    item.classification = ItemClassification.filler
-            pool.append(item)
-        self.multiworld.itempool += pool
+        # Every copy of a key item stays progression (the randomizer counts only
+        # one), so that an item's classification never depends on which copy it
+        # is: a tracker rebuilding the world by name agrees with the server.
+        self.multiworld.itempool += [self.create_item(items.name_of(*content)) for content in contents]
+
+    def pre_fill(self) -> None:
+        # The companions open the shops (without cheap key items) and much of the
+        # game, and with Local Items they fit only some locations: place them
+        # first, in this slot, with every other item assumed found. Left to the
+        # main fill they can run out of room (fuzzing found 1% of seeds).
+        companions = [item for item in self.multiworld.itempool
+                      if item.player == self.player and item.name == items.PROGRESSIVE_COMPANION]
+        # A tracker rebuilding the world must not lock them anywhere: it would
+        # then count them as found.
+        if not companions or self.game in getattr(self.multiworld, "re_gen_passthrough", {}):
+            return
+        for item in companions:
+            self.multiworld.itempool.remove(item)
+        state = self.multiworld.get_all_state(False)
+        spots = [location for location in self.multiworld.get_unfilled_locations(self.player)
+                 if location.progress_type != LocationProgressType.EXCLUDED]
+        self.random.shuffle(spots)
+        fill_restrictive(self.multiworld, state, spots, companions, single_player_placement=True, lock=True,
+                         allow_excluded=False, name="Phantasy Star companions")
 
     def set_rules(self) -> None:
         self.multiworld.completion_condition[self.player] = rules.make_rule(data.GOAL, self.player)
 
+    SLOT_OPTIONS = ("item_delivery", "shop_stock", "money_chests", "progressive_companions", "npc_checks",
+                    "cheap_key_items", "empty_chests", "xp_items")
+
     def fill_slot_data(self) -> Mapping[str, Any]:
-        slot = self.options.as_dict("item_delivery", "shop_stock", "money_chests", "progressive_companions", "npc_checks",
-                                    "cheap_key_items", "empty_chests", "xp_items")
+        slot = self.options.as_dict(*self.SLOT_OPTIONS)
         slot["format"] = data.FORMAT
         slot["catalog"] = data.FINGERPRINT
         return slot

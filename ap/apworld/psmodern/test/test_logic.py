@@ -92,3 +92,37 @@ class RemoteItems(WorldTestBase):
 class ShopsOff(WorldTestBase):
     game = items.GAME
     options = {"shop_stock": False, "money_chests": True, "progressive_companions": True}
+
+
+class TrackerRebuild(WorldTestBase):
+    """Universal Tracker rebuilds the world from slot data with default options:
+    the rebuilt world must have the same locations and rules."""
+    game = items.GAME
+    options = {"item_delivery": "remote_items", "progressive_companions": True, "npc_checks": True,
+               "money_chests": True, "cheap_key_items": True, "empty_chests": "filled", "xp_items": True,
+               "shop_stock": False}
+
+    def test_slot_data_rebuilds_the_same_world(self) -> None:
+        from argparse import Namespace
+        from BaseClasses import MultiWorld
+        from worlds import AutoWorld
+        from worlds.AutoWorld import call_all
+        from test.general import gen_steps
+        slot = dict(self.world.fill_slot_data())
+        rebuilt = MultiWorld(1)
+        rebuilt.game[1] = self.game
+        rebuilt.player_name = {1: "Tracker"}
+        rebuilt.set_seed(1)
+        rebuilt.re_gen_passthrough = {self.game: self.world.interpret_slot_data(slot)}
+        args = Namespace()
+        for name, option in AutoWorld.AutoWorldRegister.world_types[self.game].options_dataclass.type_hints.items():
+            setattr(args, name, {1: option.from_any(option.default)})
+        rebuilt.set_options(args)
+        rebuilt.state = CollectionState(rebuilt)
+        for step in gen_steps:
+            call_all(rebuilt, step)
+        original = {l.name: l.address for l in self.multiworld.get_locations(self.player)}
+        again = {l.name: l.address for l in rebuilt.get_locations(1)}
+        self.assertEqual(original, again)
+        for name in self.world.SLOT_OPTIONS:
+            self.assertEqual(getattr(rebuilt.worlds[1].options, name).value, getattr(self.world.options, name).value)
