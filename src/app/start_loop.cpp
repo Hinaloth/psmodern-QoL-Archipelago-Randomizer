@@ -388,7 +388,7 @@ std::optional<LauncherChoice> run_launcher(std::optional<Display>& display,Langu
             case ap::ArchipelagoScreen::Result::ready:
                 return LauncherChoice{std::move(*archipelago_roms),std::nullopt,archipelago.take()};
             case ap::ArchipelagoScreen::Result::offline:
-                return LauncherChoice{load_session_roms(primary_rom(*list),*list,state.preference(),false,platform.sound_rom,
+                return LauncherChoice{load_session_roms(primary_rom(list),list,state.preference(),false,platform.sound_rom,
                                                         load_translation(production_save_folder())),std::nullopt,archipelago.take()};
             case ap::ArchipelagoScreen::Result::open_folder: {
                 std::error_code error;

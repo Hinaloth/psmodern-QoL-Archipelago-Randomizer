@@ -357,11 +357,10 @@ int main(int argc, char** argv) {
         if(argc>2) {
             app::RomList list;
             list.us=std::filesystem::path(argv[1]);
-            const app::RomFont font(image);
             std::vector<std::uint32_t> pixels(256*192);
             app::StartScreen start(list,app::StartAction::archipelago,true,true,true,true);
             check(start.entries().size()==9 && start.entries()[2]==app::StartAction::archipelago,"ARCHIPELAGO comes under RANDOMIZER");
-            start.render(pixels,font);
+            start.render(pixels);
             write_ppm(std::filesystem::path(argv[2])/"start_screen.ppm",pixels);
         }
         std::cout<<"Archipelago client tests passed\n";
