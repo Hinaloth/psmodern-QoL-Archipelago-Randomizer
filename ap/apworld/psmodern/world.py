@@ -74,6 +74,11 @@ class PSModernWorld(World):
                     location.item_rule = lambda item, accepts=accepts: own(item) and accepts(item)
                 elif not self.options.item_delivery == self.options.item_delivery.option_remote_items:
                     location.item_rule = self._accepts(entry)
+                if locations.paseo_side(entry):
+                    # Never this slot's Land Rover (locations.paseo_side).
+                    previous, own = location.item_rule, self.own
+                    location.item_rule = lambda item, previous=previous: \
+                        previous(item) and not (own(item) and item.name == "Land Rover")
             else:
                 # Left as in the original game: it matters only when its content
                 # is something the logic counts.

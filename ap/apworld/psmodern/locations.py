@@ -71,6 +71,13 @@ KEPT_IN_PLACE = ("gift", "search")
 STAND_IN = 0x3D
 
 
+def paseo_side(entry: "Entry") -> bool:
+    """Paseo, its shops, the passageway to its palace and Maharu Cave, which taking Luveno's ship before
+    the Land Rover cuts off: the Land Rover is never placed there (rando/generator.h, paseo_side())."""
+    return (entry.region == "Paseo" or entry.region.startswith("Paseo's ")
+            or entry.region == "Passageway to Paseo's Palace" or entry.region == "Maharu Cave")
+
+
 def native(content: tuple[int, int, int, int], kind: str) -> bool:
     """Whether the randomizer's patch can place this content at this kind (ap/core/slot.h, native())."""
     item, money, companion, xp = content

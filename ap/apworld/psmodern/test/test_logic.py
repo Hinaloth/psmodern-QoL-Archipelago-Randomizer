@@ -191,3 +191,29 @@ class ItemLinks(WorldTestBase):
                 call_all(mw, "post_fill")
                 self.assertTrue(mw.can_beat_game(CollectionState(mw)))
                 self.assertEqual(mw.worlds[1].fill_slot_data()["link_groups"], [3])
+
+
+class LandRoverNotOnPaseoSide(WorldTestBase):
+    """Taking Luveno's ship before the Land Rover cuts Paseo's side off: the Land Rover never goes there."""
+    game = items.GAME
+    run_default_tests = False
+
+    def test_never_on_paseo_side(self) -> None:
+        from Fill import distribute_items_restrictive
+        for seed in range(1, 9):
+            for delivery in ("local_items", "remote_items"):
+                self.options = {"item_delivery": delivery}
+                self.world_setup(seed)
+                distribute_items_restrictive(self.multiworld)
+                for entry in locations.ENTRIES:
+                    if not locations.paseo_side(entry):
+                        continue
+                    name = locations.full_name(entry)
+                    if name not in self.world.location_name_to_id:
+                        continue
+                    try:
+                        location = self.multiworld.get_location(name, self.player)
+                    except KeyError:
+                        continue
+                    self.assertFalse(location.item and location.item.name == "Land Rover"
+                                     and location.item.player == self.player, f"seed {seed}: {name}")
