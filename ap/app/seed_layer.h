@@ -67,6 +67,11 @@ private:
     std::vector<std::string> pending_;    // notes made outside the frame call
 };
 
+// Another game's item name in the game's fonts: a letter the Enhanced font
+// lacks becomes its plain form when it has one (Å A, Ø O, Ł L, Æ AE); any
+// other stays (the font shows "?").
+std::string font_name(const std::string& name);
+
 // Writes `what` with the time to `root/last-error.txt` (and stderr), for a
 // failure the game's general message does not name.
 void record_error(const std::filesystem::path& root, const std::string& what);

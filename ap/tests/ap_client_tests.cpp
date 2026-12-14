@@ -10,6 +10,7 @@
 // as PPM files, to be looked at.
 #include "ap/app/archipelago_screen.h"
 #include "ap/core/game.h"
+#include "ap/app/seed_layer.h"
 #include "ap/core/slot.h"
 #include "ap/core/state.h"
 #include "app/start_screen.h"
@@ -378,6 +379,8 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
         ss.found.insert(shop.id);
         sg.shop_choice(static_cast<std::uint32_t>(shop.item_operands.front()),ap::stand_in_item);
         check(sg.refused_sale(ss,false)==std::optional<std::string>("This item was already bought"),"and is refused after");
+        check(ap::font_name("\u00c6ther Cryst\u00e5l \u00d8verlord \u00e9t\u00e9")=="AEther Crystal Overlord \u00e9t\u00e9",
+              "letters the font lacks become their plain form, the ones it has stay");
     }
 }
 

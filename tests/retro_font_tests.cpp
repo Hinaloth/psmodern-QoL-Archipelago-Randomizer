@@ -25,6 +25,10 @@ void test_glyphs() {
     check(text_width("l") == 2 && text_width("M") == 5 && text_width("lM") == 8, "proportional advances");
     check(text_width("") == 0 && text_width("á") == 4 && text_width("…") == 5, "UTF-8 advance");
     check(text_width("🌍") == text_width("?") && text_width("\xc3") == text_width("?"), "fallback advance");
+    check(fit("Hookshot", 100) == "Hookshot", "a name that fits is unchanged");
+    const auto cut = fit("An item whose name is a whole paragraph long", 60);
+    check(cut.size() > 3 && cut.substr(cut.size() - 3) == "\u2026" && text_width(cut) <= 60 &&
+          text_width(fit("An item whose name is a whole paragraph long", 61)) <= 61, "a long name is cut to fit, with an ellipsis");
 
     // Synthetic labels with the widths of the longest approved magic rows.
     check(90 - text_width("10") - (15 + text_width("Fewer Boats")) == 11, "two-digit cost gap");

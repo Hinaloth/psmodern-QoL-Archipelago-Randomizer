@@ -665,8 +665,11 @@ private:
                 if (w.stock_rows.total) {
                     if (w.stock_arrow==int(i)) layer.label(10,y,"▸",gold);
                 } else layer.marked(10,y,selected,browsing);
-                layer.label(17, y, cart.shop_item_name(i), row_color(selected, browsing));
-                layer.value(159, y, to_string(entry.price), row_color(selected, browsing));
+                // A name the seed gives (an Archipelago item can be long) stops
+                // short of the price, ending in "…".
+                const auto price = to_string(entry.price);
+                layer.label(17, y, fit(cart.shop_item_name(i), 159 - text_width(price) - 6 - 17), row_color(selected, browsing));
+                layer.value(159, y, price, row_color(selected, browsing));
             }
         };
         constexpr std::array limits{0,4,5,15,16,25,26,35,64};

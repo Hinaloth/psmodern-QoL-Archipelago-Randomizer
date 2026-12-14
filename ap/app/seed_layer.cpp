@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ap/app/seed_layer.h"
+#include "app/retro_font.h"
 #include "rando/patch.h"
+#include <map>
 #include <cctype>
 #include <chrono>
 #include <ctime>
@@ -9,6 +11,40 @@
 #include <sstream>
 
 namespace psmodern::ap {
+std::string font_name(const std::string& name) {
+    static const std::map<char32_t,const char*> plain{
+        {U'Ä',"A"},{U'Å',"A"},{U'Ā',"A"},{U'Ą',"A"},{U'å',"a"},{U'ā',"a"},{U'ą',"a"},{U'Æ',"AE"},{U'æ',"ae"},
+        {U'Ć',"C"},{U'Č',"C"},{U'ć',"c"},{U'č',"c"},{U'Ď',"D"},{U'Ð',"D"},{U'ď',"d"},{U'ð',"d"},
+        {U'Ë',"E"},{U'Ē',"E"},{U'Ę',"E"},{U'Ě',"E"},{U'ë',"e"},{U'ē',"e"},{U'ę',"e"},{U'ě',"e"},
+        {U'Ğ',"G"},{U'ğ',"g"},{U'Ì',"I"},{U'Î',"I"},{U'Ï',"I"},{U'İ',"I"},{U'ì',"i"},{U'ı',"i"},
+        {U'Ł',"L"},{U'ł',"l"},{U'Ñ',"N"},{U'Ń',"N"},{U'Ň',"N"},{U'ń',"n"},{U'ň',"n"},
+        {U'Ö',"O"},{U'Ø',"O"},{U'Ő',"O"},{U'ø',"o"},{U'ő',"o"},{U'Ř',"R"},{U'ř',"r"},
+        {U'Ś',"S"},{U'Š',"S"},{U'Ş',"S"},{U'ś',"s"},{U'š',"s"},{U'ş',"s"},{U'Ť',"T"},{U'ť',"t"},
+        {U'Ù',"U"},{U'Û',"U"},{U'Ů',"U"},{U'Ű',"U"},{U'ů',"u"},{U'ű',"u"},{U'Ý',"Y"},{U'Ÿ',"Y"},{U'ý',"y"},{U'ÿ',"y"},
+        {U'Ź',"Z"},{U'Ż',"Z"},{U'Ž',"Z"},{U'ź',"z"},{U'ż',"z"},{U'ž',"z"},{U'Þ',"Th"},{U'þ',"th"},
+        {U'\u2013',"-"},{U'\u2122',"TM"},{U'\u00ae',"(R)"},{U'\u00a9',"(C)"}};
+    std::string out;
+    for(std::size_t at=0;at<name.size();) {
+        const auto lead=static_cast<unsigned char>(name[at]);
+        const std::size_t bytes=lead<0x80 ? 1 : lead>=0xF0 ? 4 : lead>=0xE0 ? 3 : lead>=0xC0 ? 2 : 1;
+        char32_t code=bytes==1 ? lead : lead&(0x3F>>(bytes-1));
+        for(std::size_t k=1;k<bytes && at+k<name.size();++k) code=(code<<6)|(static_cast<unsigned char>(name[at+k])&0x3F);
+        const auto letter=name.substr(at,bytes);
+        at+=bytes;
+        if(app::retro::has_glyph(code)) { out+=letter; continue; }
+        const auto p=plain.find(code);
+        out+=p!=plain.end() ? std::string(p->second) : letter;
+    }
+    return out;
+}
+
+namespace {
+std::string fold(const std::string& name) { return font_name(name); }
+// The Enhanced dialogue's width (battle 224, field 230) less "Alis found "
+// and the period: the name keeps "Alis found <name>." on one line.
+constexpr int message_name_width=168;
+}
+
 ArchipelagoLayer::ArchipelagoLayer(SlotStart start, Game game, SlotState state, std::vector<Image> images)
     : file_(start.folder/"state.txt"), state_(std::move(state)), game_(std::move(game)),
       link_(std::move(start),state_,[this] { save(); }) {
@@ -70,12 +106,13 @@ const app::retro::StandInNames* ArchipelagoLayer::stand_in(const rando::Ram& ram
             names_portuguese_=portuguese;
             names_.rows.clear();
             for(const auto& [offset,location]:game_.stand_in_rows())
-                names_.rows[offset]=game_.stand_in_label(location,state_,portuguese);
+                names_.rows[offset]=fold(game_.stand_in_label(location,state_,portuguese));
         }
         // Without a stand-in to follow, the item is the slot's EXP placeholder (XP as Item).
-        names_.current=named_ ? game_.stand_in_label(*named_,state_,portuguese)
-                              : game_.placement().settings.xp_items ? std::string("EXP") : std::string(stand_in_name);
-        rename(names_.current);
+        const auto full=fold(named_ ? game_.stand_in_label(*named_,state_,portuguese)
+                                    : game_.placement().settings.xp_items ? std::string("EXP") : std::string(stand_in_name));
+        names_.current=app::retro::fit(full,message_name_width);
+        rename(full);
     } catch(const std::exception& e) { failed("names",e); }
     return &names_;
 }

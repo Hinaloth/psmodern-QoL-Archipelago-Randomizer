@@ -401,6 +401,22 @@ int text_width(std::string_view line) {
     return total;
 }
 
+std::string fit(std::string_view line, int max_width) {
+    if (text_width(line) <= max_width) return std::string(line);
+    constexpr std::string_view ellipsis = "\u2026";
+    std::string out;
+    std::string_view rest = line;
+    while (!rest.empty()) {
+        const auto bytes = next_letter(rest).bytes;
+        const std::string candidate = out + std::string(rest.substr(0, bytes));
+        if (text_width(candidate + std::string(ellipsis)) > max_width) break;
+        out = candidate;
+        rest.remove_prefix(bytes);
+    }
+    while (!out.empty() && out.back() == ' ') out.pop_back();
+    return out + std::string(ellipsis);
+}
+
 void text(std::span<std::uint32_t> pixels, int x, int y, std::string_view line,
           std::uint32_t color, Align align) {
     if (pixels.size() < width * height) return;

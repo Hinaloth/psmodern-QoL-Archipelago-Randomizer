@@ -50,6 +50,9 @@ bool has_glyph(char32_t character);
 // Byte length of the first rendered glyph in a nonempty UTF-8 string.
 unsigned glyph_bytes(std::string_view input);
 int text_width(std::string_view line);
+// The line cut between glyphs and ended with "…" when it is wider than
+// max_width (the result fits, "…" included); unchanged when it fits.
+std::string fit(std::string_view line, int max_width);
 void text(std::span<std::uint32_t> pixels, int x, int y, std::string_view line,
           std::uint32_t color = white, Align align = Align::left);
 void box(std::span<std::uint32_t> pixels, int x, int y, int w, int h, std::uint32_t color = white);
