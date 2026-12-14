@@ -23,9 +23,10 @@ Enhanced ones). Story gifts and buried items only hold your own items.
   nothing, so the location is not checked. Use, sell or drop that item first.
   This is the original game's behaviour.
 - **Luveno's ship before the Land Rover** cuts Paseo, its shops and palace
-  passageway, and Maharu Cave off until you have the Land Rover. The Land
-  Rover is never placed there, but what its own location needs may be, so
-  visit Paseo and Maharu Cave before taking the ship if you can.
+  passageway, and Maharu Cave off until you have the Land Rover, or the
+  Hovercraft, which gets there by water. The Land Rover is never placed
+  there, but what its own location needs may be, so visit Paseo and Maharu
+  Cave before taking the ship if you can.
 - **Palma's Passport office** sells nothing once Luveno's ship is yours, so
   it only ever holds filler: you lose nothing you need by skipping it.
 - **Myau's TRAP**, which removes a pit, is her second field spell, learned at
