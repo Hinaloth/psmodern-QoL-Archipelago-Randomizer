@@ -121,6 +121,16 @@ class PSModernWorld(World):
             if entry.empty_chest and self.options.empty_chests == self.options.empty_chests.option_filled:
                 content = (self.random.choice((0x24, 0x24, 0x24, 0x25, 0x25, 0x25, 0x27, 0x27, 0x28, 0x29)), 0, False, 0)
             contents.append(content)
+        # What the logic counts can be neither sold nor dropped in a seed, so a
+        # spare copy (the Passport of Paseo's Second-Hand Shop) becomes a Burger;
+        # the Laconian Pot keeps its two (rando/generator.cpp).
+        once: set[int] = set()
+        for k, (item, money, companion, xp) in enumerate(contents):
+            if companion or not item or item not in data.PROGRESSION or item == 0x38:
+                continue
+            if item in once:
+                contents[k] = (0x25, 0, False, 0)
+            once.add(item)
         if self.options.xp_items:
             everyday = [k for k, (item, money, companion, _) in enumerate(contents)
                         if item in items.EVERYDAY or (not item and not companion and 0 < money <= 100)]

@@ -29,6 +29,9 @@ Enhanced ones). Story gifts and buried items only hold your own items.
   Cave before taking the ship if you can.
 - **Palma's Passport office** sells nothing once Luveno's ship is yours, so
   it only ever holds filler: you lose nothing you need by skipping it.
+- **Key items cannot be sold or dropped** (the Cake, the Passport, the Gas
+  Shield, the Laconian gear, among others), since a seed has one copy of each
+  and it may sit anywhere. A shop selling one sells it once.
 - **Myau's TRAP**, which removes a pit, is her second field spell, learned at
   level 15. Four chests lie behind pits: Baya Malay floor 7 (17h), Fort
   Guaron floor 1 (99h) and Corona Tower floor 2 (45h and 4Bh). The logic only
