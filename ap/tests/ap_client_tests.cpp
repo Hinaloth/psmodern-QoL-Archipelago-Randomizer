@@ -202,7 +202,12 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
     FakeRam ram(image);
     check(g.found(ram,state).empty(),"nothing found at the start");
     const auto flag=static_cast<std::uint16_t>(image[chest.record+2]|(image[chest.record+3]<<8));
-    ram.poke(flag,0xFF);
+    check(flag==0xC600,"the first item chest is the Compass chest, which the new game starts done");
+    ram.poke(0xC600,0xFF);                         // 00:0603, as a new game leaves them
+    ram.poke(0xC604,0xFF);
+    check(g.found(ram,state).empty(),"the chests a new game starts done are not found");
+    ram.poke(0xC2E1,static_cast<std::uint8_t>(flag)); // the object check took the cleared flag (01:6997)
+    ram.poke(0xC2E2,static_cast<std::uint8_t>(flag>>8));
     ram.poke(npc.flag,1);
     auto found=g.found(ram,state);
     check(found.size()==2 && std::count(found.begin(),found.end(),chest.id) && std::count(found.begin(),found.end(),npc.id),

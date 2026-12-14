@@ -85,7 +85,9 @@ private:
     Delivery delivery_;
     int player_;
     std::array<std::string,65> names_pt_{};
-    struct Flagged { std::uint16_t location; std::uint16_t flag; bool when_zero; bool chest; };
+    // `locked` marks a chest the new game starts as done (00:0603: the
+    // Compass and Dungeon Key chests), which an event opens later.
+    struct Flagged { std::uint16_t location; std::uint16_t flag; bool when_zero; bool chest; bool locked=false; };
     std::vector<Flagged> flagged_;                   // chests, fights, people and joins of the slot
     std::vector<std::uint16_t> events_;              // gifts, buried items and shop slots found by adding()
     std::optional<std::uint16_t> shop_row_;          // the shop slot chosen at 00:2BE6

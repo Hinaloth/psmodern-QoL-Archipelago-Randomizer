@@ -119,7 +119,13 @@ int main(int argc, char** argv) {
             last_mode=m.peek(0xC202);
             if(!first_event && scenes>=2 && walking==60) {
                 first_event=n;
-                poke(flag,0xFF);                                    // the chest opened
+                // The chest opened: the object check keeps its flag in C2E1
+                // (01:6997) and 00:28F3 sets it. This first chest is the Compass
+                // chest, which a new game starts done, so the flag alone is not enough.
+                check(m.peek(flag)==0xFF && !layer->state().found.count(locations[*chest].id),
+                      "the Compass chest starts done and is not found before it is opened");
+                poke(0xC2E1,static_cast<std::uint8_t>(flag)); poke(0xC2E2,static_cast<std::uint8_t>(flag>>8));
+                poke(flag,0xFF);
             }
             // A gift's add, staged as the randomizer's session test does: the
             // CPU goes to 00:279F with an item and a return address.

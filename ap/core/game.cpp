@@ -7,6 +7,8 @@ using namespace rando;
 
 namespace {
 constexpr std::uint16_t chest_return=0x2948, buried_return=0x28c2, shop_return=0x2c22;
+// The done flag of the object being opened or fought (01:6997 stores it, 00:28F3 sets it).
+constexpr std::uint16_t pending_object_flag=0xC2E1;
 std::uint16_t word(const Ram& ram, std::uint16_t at) {
     return static_cast<std::uint16_t>(ram.peek(at)|(ram.peek(static_cast<std::uint16_t>(at+1))<<8));
 }
@@ -34,6 +36,15 @@ Game::Game(Catalog catalog, Placement placement, Delivery delivery, int player,
             break;
         default: break;
         }
+    }
+    // 00:0603 starts a new game with two object flags already done (`ld hl,nn;
+    // ld (hl),FFh` twice): the Compass chest until Odin joins and the Dungeon Key
+    // chest until Eppi's elder tells of it. Those clear the flag; opening the
+    // chest sets it again.
+    for(const std::size_t at:{std::size_t{0x0603},std::size_t{0x0608}}) {
+        if(at+4>=image.size() || image[at]!=0x21 || image[at+3]!=0x36 || image[at+4]!=0xFF) continue;
+        const auto flag=static_cast<std::uint16_t>(image[at+1]|(image[at+2]<<8));
+        for(auto& f:flagged_) if(f.chest && f.flag==flag) f.locked=true;
     }
     // Each record's level table in bank 3 (00:17BF holds four
     // `ld iy,record; ld de,table` pairs, ten bytes apart), as the session reads it.
@@ -117,7 +128,11 @@ std::vector<std::uint16_t> Game::found(const Ram& ram, const SlotState& state) {
     for(const auto& f:flagged_) {
         if(state.found.count(f.location)) continue;
         const auto value=ram.peek(f.flag);
-        const bool done=f.chest ? value==0xFF : (f.when_zero ? value==0 : value!=0);
+        // A chest that starts done counts only once the object check has taken
+        // its flag as the pending one (01:6997 keeps it in C2E1 for 00:28F3 to
+        // set), which it does only while the flag is clear.
+        const bool done=f.chest ? value==0xFF && (!f.locked || word(ram,pending_object_flag)==f.flag)
+                                : (f.when_zero ? value==0 : value!=0);
         if(done) out.push_back(f.location);
     }
     for(const auto id:events_)
