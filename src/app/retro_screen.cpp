@@ -665,7 +665,7 @@ private:
                 if (w.stock_rows.total) {
                     if (w.stock_arrow==int(i)) layer.label(10,y,"▸",gold);
                 } else layer.marked(10,y,selected,browsing);
-                layer.label(17, y, cart.item_name(entry.id), row_color(selected, browsing));
+                layer.label(17, y, cart.shop_item_name(i), row_color(selected, browsing));
                 layer.value(159, y, to_string(entry.price), row_color(selected, browsing));
             }
         };

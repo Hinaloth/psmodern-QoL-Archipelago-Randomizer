@@ -44,6 +44,9 @@ struct SlotState {
     // and name (empty until the server's data package has named it).
     struct Placed { std::int64_t id=0; int player=0; std::string name; };
     std::map<std::uint16_t,Placed> placed;
+    // The slot's own items at its locations (AP item IDs): what a stand-in
+    // there is named after, and what the client gives for it.
+    std::map<std::uint16_t,std::int64_t> own;
     // The slot's hints (from its slot data), each with the name of its
     // location when it is in another world (empty until the server's data
     // package has named it), and the hint people heard so far: their hints

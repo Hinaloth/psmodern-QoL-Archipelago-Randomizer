@@ -91,7 +91,7 @@ Script CartridgeText::resolve(TextKey key,const TextArguments& args) const {
 
 void RetroTextSession::begin(Machine& m,TextKey key,const WindowState& windows) {
     ++events_[unsigned(key.event)];
-    Cartridge data(*m.memory().image(),m.memory().ram());
+    Cartridge data(*m.memory().image(),m.memory().ram(),nullptr,stand_in_);
     CartridgeText cartridge(data);
     const auto& source=source_ ? *source_ : static_cast<const TextSource&>(cartridge);
     const auto script=source.resolve(key,{data.member_name(data.byte(0xc2c2)),data.enemy_name(),

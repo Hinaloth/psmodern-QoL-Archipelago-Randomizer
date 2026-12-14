@@ -109,12 +109,31 @@ void placement(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
     check(local.settings==slot.settings && local.seeded,"the placement carries the slot's settings");
     check(local.contents.size()==locations.size() && local.shuffled.size()==locations.size(),"every catalog location is written");
     check(local.contents[0]==rando::Content{0x0F,0,false,0} && local.shuffled[0],"our own item is placed (Local Items)");
-    check(local.contents[1]==rando::Content{} && local.shuffled[1],"another player's item is nothing here");
+    const rando::Content stand_in{ap::stand_in_item,0,false,0};
+    check(local.contents[1]==stand_in && local.shuffled[1],"another player's item is the stand-in here");
     check(local.contents[2].money==20,"our meseta is placed");
     check(local.contents[3]==rando::original_content(locations[3]) && !local.shuffled[3],"a location the slot lacks keeps its content");
     slot.delivery=ap::Delivery::remote_items;
     const auto remote=ap::build_placement(catalog,slot,scouted,1);
-    check(remote.contents[0]==rando::Content{} && remote.contents[2]==rando::Content{},"Remote Items: every slot location is a stand-in");
+    check(remote.contents[0]==stand_in && remote.contents[2]==stand_in,"Remote Items: every slot location is a stand-in");
+    // A fight reward or a shop slot takes the slot's own item, and the stand-in
+    // for its meseta (the patch places money only in chests).
+    {
+        const auto first_of=[&](rando::LocationKind kind) {
+            for(const auto& l:locations) if(l.kind==kind && (kind!=rando::LocationKind::shop_slot || !l.fixed)) return l.id;
+            throw std::runtime_error("no such location");
+        };
+        const auto fight=first_of(rando::LocationKind::fight_reward), sale=first_of(rando::LocationKind::shop_slot);
+        const auto index=[&](std::uint16_t id) { for(std::size_t i=0;i<locations.size();++i) if(locations[i].id==id) return i; return std::size_t{0}; };
+        ap::Slot local_slot; local_slot.settings=slot.settings;
+        std::map<std::uint16_t,ap::Scouted> kinds{{fight,{ap::base_id+ap::money_offset+50,1}},{sale,{ap::base_id+0x0F,1}}};
+        auto p=ap::build_placement(catalog,local_slot,kinds,1);
+        check(p.contents[index(fight)]==stand_in && p.contents[index(sale)]==rando::Content{0x0F,0,false,0},
+              "own meseta at a fight is a stand-in, an own item in a shop is itself");
+        kinds[fight]={ap::base_id+ap::companion_offset,1};
+        p=ap::build_placement(catalog,local_slot,kinds,1);
+        check(p.contents[index(fight)].companion,"an own companion stays at a fight (its placeholder)");
+    }
     // Every location holding another player's item, or a stand-in with
     // Remote Items: the randomizer's patch must take it (the game starts).
     {
@@ -224,16 +243,16 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
     state.found.insert(found.begin(),found.end());
     check(g.found(ram,state).empty(),"found locations are reported once");
     // Gifts and buried items by the item the game adds.
-    check(!g.adding(0x4910,0x2E,state).skip,"the slot's own gift is added");
-    check(g.adding(0x28c2,0x1C,state).location==buried.id,"a buried item by its item (00:28C2)");
-    check(g.adding(0x2948,0x2E,state).location==std::nullopt,"a chest's add is left to its flag");
-    check(g.adding(0x1234,0,state).skip,"an item 0 is never added");
+    check(!g.adding(0x4910,0x2E,state,ram).skip,"the slot's own gift is added");
+    check(g.adding(0x28c2,0x1C,state,ram).location==buried.id,"a buried item by its item (00:28C2)");
+    check(g.adding(0x2948,0x2E,state,ram).location==std::nullopt,"a chest's add is left to its flag");
+    check(g.adding(0x1234,0,state,ram).skip,"an item 0 is never added");
     g.shop_choice(static_cast<std::uint32_t>(shop.item_operands.front()),0x21);
-    check(g.adding(0x2c22,0x21,state).location==shop.id,"a shop sale by its row (00:2BE6, then 00:2C22)");
+    check(g.adding(0x2c22,0x21,state,ram).location==shop.id,"a shop sale by its row (00:2BE6, then 00:2C22)");
     found=g.found(ram,state);
     check(found.size()==3 && std::count(found.begin(),found.end(),gift.id),"gift, buried item and sale are found at the next wait");
     state.found.insert(found.begin(),found.end());
-    check(!g.adding(0x4910,0x2E,state).location,"a gift found once is not found again");
+    check(!g.adding(0x4910,0x2E,state,ram).location,"a gift found once is not found again");
 
     // Delivery: one received item per wait, counted in the save's tail.
     state.players[2]="Bob";
@@ -322,6 +341,44 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
     const ap::SlotState::Hint other{{person.id,2,1234,ap::base_id+ap::companion_offset},"Bob's Chest"};
     check(g.hint_text(other,hs,false)=="Hint: Progressive Companion is in Bob's world: Bob's Chest.","a hint in another world names it");
     check(g.hint_text({other.hint,""},hs,false)=="Hint: Progressive Companion is in Bob's world.","before its name is known");
+
+    // The stand-in: another player's item in a chest and a shop slot, our
+    // meseta at a fight reward (Local Items).
+    {
+        const auto& fight=first(rando::LocationKind::fight_reward,[](const auto&) { return true; });
+        std::map<std::uint16_t,ap::Scouted> sc{{chest.id,{ap::base_id+0x0F,2}},{shop.id,{ap::base_id+0x10,2}},
+                                               {fight.id,{ap::base_id+ap::money_offset+50,1}}};
+        ap::Slot local; local.settings=slot.settings;
+        ap::Game sg(catalog,ap::build_placement(catalog,local,sc,1),ap::Delivery::local_items,1,image);
+        check(sg.stand_in_at(chest.id) && sg.stand_in_at(shop.id) && sg.stand_in_at(fight.id),"the three are stand-ins");
+        ap::SlotState ss; ss.player=1; ss.players[2]="Bob";
+        ss.placed[chest.id]={ap::base_id+0x0F,2,"Hookshot"};
+        ss.placed[shop.id]={ap::base_id+0x10,2,""};
+        ss.own[fight.id]=ap::base_id+ap::money_offset+50;
+        check(sg.stand_in_label(chest.id,ss,false)=="Hookshot" && sg.stand_in_label(shop.id,ss,false)=="AP ITEM" &&
+              sg.stand_in_label(fight.id,ss,false)=="50 meseta","a stand-in is named after what it stands for");
+        FakeRam sr(image);
+        const auto flag_of=[&](const rando::Location& l) { return static_cast<std::uint16_t>(image[l.record+2]|(image[l.record+3]<<8)); };
+        const auto pend=[&](std::uint16_t flag) { sr.poke(0xC2E1,static_cast<std::uint8_t>(flag)); sr.poke(0xC2E2,static_cast<std::uint8_t>(flag>>8)); };
+        pend(flag_of(chest));
+        check(sg.pending_object(sr)==chest.id,"the pending done flag names the chest");
+        check(sg.adding(0x2948,ap::stand_in_item,ss,sr).skip,"a chest's stand-in is never added");
+        check(sg.deliver(sr,ss,false,0).notices.empty(),"another player's item gives nothing here");
+        pend(flag_of(fight));
+        check(sg.adding(0x2948,ap::stand_in_item,ss,sr).skip,"a fight's stand-in is never added");
+        sr.poke(rando::party::money,0); sr.poke(rando::party::money+1,0);
+        auto given=sg.deliver(sr,ss,false,1);
+        check(sr.peek(rando::party::money)==50 && given.notices.size()==1 && given.notices[0]=="Received 50 meseta",
+              "our meseta behind a stand-in is given by the client");
+        check(sg.stand_in_rows().size()==1 && sg.stand_in_rows()[0].second==shop.id,"the stand-in shop row is known");
+        sg.shop_choice(static_cast<std::uint32_t>(shop.item_operands.front()),ap::stand_in_item);
+        check(!sg.refused_sale(ss,false),"a stand-in sells once");
+        const auto sale=sg.adding(0x2c22,ap::stand_in_item,ss,sr);
+        check(sale.location==shop.id && sale.skip,"the sale finds its slot and is never added");
+        ss.found.insert(shop.id);
+        sg.shop_choice(static_cast<std::uint32_t>(shop.item_operands.front()),ap::stand_in_item);
+        check(sg.refused_sale(ss,false)==std::optional<std::string>("This item was already bought"),"and is refused after");
+    }
 }
 
 void screen(const std::filesystem::path& pictures) {

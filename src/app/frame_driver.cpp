@@ -395,7 +395,7 @@ bool FrameDriver::render_retro(std::span<std::uint32_t> pixels,const WidePicture
         retro::render_opening_caption(pixels,*retro_shown_.translation);
     if (wide) for (int y=0;y<192;++y) for (int x=0;x<8;++x)
         pixels[y*256+x]=rgb((*wide)[y*wide_width+wide_centre_x+x]);
-    const retro::Cartridge data(*frame->state.rom,frame->state.ram,retro_shown_.translation);
+    const retro::Cartridge data(*frame->state.rom,frame->state.ram,retro_shown_.translation,stand_in_);
     const retro::FieldMotion field(data,frame->window_table,retro_shown_.windows.battle(data));
     if (!japanese_caption && !field.visible() && !retro_shown_.windows.paced_dialogue() && !retro_shown_.windows.open.any() &&
         !retro_shown_.windows.field_rows && !retro_shown_.windows.question_rows.visible() &&
@@ -494,6 +494,9 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
             else rando_swallow_=false;
         }
         if(layer_) {
+            const MachineRam names_ram(*machine_);
+            stand_in_=layer_->stand_in(names_ram,language_==Language::portuguese);
+            retro_text_.set_stand_in(stand_in_);
             std::vector<std::string> notes;
             layer_->frame(language_==Language::portuguese,notes);
             for(auto& note:notes) rando_notices_.push_back({std::move(note),false});
@@ -860,7 +863,11 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
                 const auto row=memory.mapping(cpu.hl.uint16_value);
                 std::optional<std::uint32_t> offset;
                 if (row.kind==Memory::Kind::rom) offset=static_cast<std::uint32_t>(row.bank*0x4000u+(cpu.hl.uint16_value&0x3fffu));
-                layer_->shop_choice(offset,machine_->peek(cpu.hl.uint16_value));
+                if (auto refusal=layer_->shop_choice(offset,machine_->peek(cpu.hl.uint16_value))) {
+                    top_level("seed layer refused sale");
+                    cpu.bc.uint16_value=static_cast<std::uint16_t>(cpu.bc.uint16_value|rando::party::leave_list);
+                    rando_notices_.push_back({std::move(*refusal),false});
+                }
             }
         }
         if (menu_active_ && pc==menu_return_ && sp==menu_caller_.sp.uint16_value && mapping==Memory::Mapping{Memory::Kind::rom,0}) {

@@ -154,13 +154,14 @@ Placement build_placement(const Catalog& catalog, const Slot& slot, const std::m
             p.shuffled.push_back(false);
             continue;
         }
-        // With Remote Items the slot's own fight rewards, gifts, buried items
-        // and shop slots keep their item in place (kept_in_place()).
-        const bool kept=kept_in_place(l.kind);
+        // With Remote Items the slot's own gifts and buried items keep their
+        // item in place (kept_in_place()).
         Content c;
         const bool own=at->second.player==own_player || slot.link_groups.count(at->second.player);
-        if(own && (slot.delivery==Delivery::local_items || kept))
-            if(const auto own=content_of(at->second.item)) c=*own;
+        std::optional<Content> mine;
+        if(own && (slot.delivery==Delivery::local_items || kept_in_place(l.kind))) mine=content_of(at->second.item);
+        if(mine && native(*mine,l.kind)) c=*mine;
+        else if(l.kind!=LocationKind::npc && l.kind!=LocationKind::join) c.item=stand_in_item;
         p.contents.push_back(c);
         p.shuffled.push_back(true);
     }
@@ -168,7 +169,19 @@ Placement build_placement(const Catalog& catalog, const Slot& slot, const std::m
 }
 
 bool kept_in_place(LocationKind kind) {
-    return kind==LocationKind::fight_reward || kind==LocationKind::gift || kind==LocationKind::search || kind==LocationKind::shop_slot;
+    return kind==LocationKind::gift || kind==LocationKind::search;
+}
+
+bool is_stand_in(const Content& c) { return c.item==stand_in_item && !c.money && !c.companion && !c.xp; }
+
+bool native(const Content& c, LocationKind kind) {
+    switch(kind) {
+    case LocationKind::item_chest: case LocationKind::money_chest: return true;
+    case LocationKind::npc: case LocationKind::join: return true;          // the session gives them
+    case LocationKind::fight_reward: return c.item || c.companion;
+    case LocationKind::gift: case LocationKind::search: case LocationKind::shop_slot: return c.item!=0;
+    }
+    return false;
 }
 
 std::string folder_name(const std::string& seed_name, const std::string& slot_name) {

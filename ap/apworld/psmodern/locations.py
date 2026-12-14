@@ -61,7 +61,21 @@ def active(entry: Entry, options) -> bool:
 
 
 # Kinds of location that hold only the slot's own items, kept in place even
-# with Remote Items: the randomizer's patch writes an item number there (no
-# stand-in of nothing), and the game recognises gifts, buried items and sales
-# by the item they add (ap/core/slot.h, kept_in_place()).
-KEPT_IN_PLACE = ("fight_reward", "gift", "search", "shop_slot")
+# with Remote Items: the client recognises gifts and buried items by the item
+# they add, so a shared stand-in could not tell them apart (ap/core/slot.h,
+# kept_in_place()).
+KEPT_IN_PLACE = ("gift", "search")
+
+# The stand-in item (ap/core/slot.h): another player's item, and with Remote
+# Items the slot's own, wherever the game itself cannot give it.
+STAND_IN = 0x3D
+
+
+def native(content: tuple[int, int, int, int], kind: str) -> bool:
+    """Whether the randomizer's patch can place this content at this kind (ap/core/slot.h, native())."""
+    item, money, companion, xp = content
+    if kind in ("item_chest", "money_chest", "npc", "join"):
+        return True
+    if kind == "fight_reward":
+        return bool(item or companion)
+    return bool(item)

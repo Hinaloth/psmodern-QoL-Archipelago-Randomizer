@@ -62,6 +62,8 @@ int main(int argc, char** argv) {
             if(!gift && locations[i].kind==rando::LocationKind::gift && c.item) gift=i;
         }
         check(chest && gift,"a chest and a gift to stage");
+        // The chest holds another player's item: the stand-in, named after it.
+        scouted[locations[*chest].id]={ap::base_id+0x0F,2};
         const auto placement=ap::build_placement(catalog,slot,scouted,1);
         {
             std::ofstream out(folder/"placement.txt");
@@ -70,6 +72,7 @@ int main(int argc, char** argv) {
         ap::SlotState state;
         state.seed_name="test"; state.player=1;
         state.players[2]="Bob";
+        state.placed[locations[*chest].id]={ap::base_id+0x0F,2,"Hookshot"};
         state.received={{ap::base_id+0x0F,2,ap::base_id+0x1000},{ap::base_id+ap::money_offset+250,2,ap::base_id+0x1001}};
         state.save(folder/"state.txt");
 
@@ -79,9 +82,14 @@ int main(int argc, char** argv) {
         start.folder=folder; start.settings=settings;
         start.server="ws://127.0.0.1:9"; start.slot="Alis";
         start.uuid_file=folder/"uuid";
-        auto layer=ap::make_layer(start,roms);
-
         const auto patched=rando::patched_session_image(image,catalog,placement);
+        app::SessionRoms played;
+        played.images[0]=patched;
+        auto layer=ap::make_layer(start,roms,played);
+        const auto entry=catalog.item_name_entry(ap::stand_in_item);
+        const auto table_name=[&] { return std::string(patched->begin()+static_cast<std::ptrdiff_t>(entry),patched->begin()+static_cast<std::ptrdiff_t>(entry+8)); };
+        check(table_name().rfind("AP ITEM",0)==0,"the stand-in starts as AP ITEM in the cartridge's name table");
+
         auto session=std::make_shared<rando::Session>(catalog,placement,image);
         app::FrameDriver d(patched,app::SaveStore(folder,identify_digest(sha1(image))));
         d.set_randomizer(session);
@@ -156,6 +164,7 @@ int main(int argc, char** argv) {
         }
         check(offline_noted,"the link notes it is offline and retries");
         check(layer->state().found.count(locations[*chest].id),"the opened chest is found");
+        check(table_name()=="HOOKSHOT","the stand-in is named after the chest's item, eight letters, in the name table");
         check(zero_skipped,"an item 0 add was staged");
         check(gift_found,"the staged gift is found by its item");
         check(item_noted && money_noted,"the received items are noted with their sender");

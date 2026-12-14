@@ -47,6 +47,7 @@ std::string SlotState::text() const {
     for(const auto id:found) out<<"found\t"<<id<<"\t"<<int(confirmed.count(id)!=0)<<"\n";
     for(const auto id:confirmed) if(!found.count(id)) out<<"found\t"<<id<<"\t2\n";   // confirmed, not seen here
     for(const auto& [id,p]:placed) out<<"placed\t"<<id<<"\t"<<p.id<<"\t"<<p.player<<"\t"<<clean(p.name)<<"\n";
+    for(const auto& [id,item]:own) out<<"own\t"<<id<<"\t"<<item<<"\n";
     for(const auto& r:received) out<<"received\t"<<r.item<<"\t"<<r.player<<"\t"<<r.location<<"\n";
     for(const auto& h:hints)
         out<<"hint\t"<<h.hint.person<<"\t"<<h.hint.player<<"\t"<<h.hint.location<<"\t"<<h.hint.item<<"\t"<<clean(h.location_name)<<"\n";
@@ -84,6 +85,7 @@ std::optional<SlotState> SlotState::parse(const std::string& text) {
                 need(6);
                 s.hints.push_back({{static_cast<std::uint16_t>(std::stoul(f[1])),std::stoi(f[2]),std::stoll(f[3]),std::stoll(f[4])},f[5]});
             }
+            else if(key=="own") { need(3); s.own[static_cast<std::uint16_t>(std::stoul(f[1]))]=std::stoll(f[2]); }
             else if(key=="told") { need(2); s.told.insert(static_cast<std::uint16_t>(std::stoul(f[1]))); }
             // Unknown keys are left for a later version.
         }

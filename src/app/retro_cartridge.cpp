@@ -31,6 +31,7 @@ std::string Cartridge::member_name(unsigned member) const {
     return translation_ ? translation_->players.at(member&3).name : name(0x31bb+4*(member&3),4);
 }
 std::string Cartridge::item_name(unsigned item) const {
+    if (stand_in_ && stand_in_->item && item==stand_in_->item && !stand_in_->current.empty()) return stand_in_->current;
     if (translation_ && item<translation_->items.size()) return translation_->items[item].name;
     return name(word(0x3284)+8*item,8);
 }
@@ -72,6 +73,13 @@ unsigned Cartridge::shop_count() const { return std::min(3u,byte(shop_table(),3)
 Cartridge::ShopItem Cartridge::shop_item(unsigned row) const {
     const auto address=shop_table()+1+3*row;
     return {byte(address,3),word(address+1,3)};
+}
+std::string Cartridge::shop_item_name(unsigned row) const {
+    if (stand_in_) {
+        const std::uint32_t at=3*0x4000u+((shop_table()+1+3*row)&0x3fffu);
+        if (const auto found=stand_in_->rows.find(at);found!=stand_in_->rows.end()) return found->second;
+    }
+    return item_name(shop_item(row).id);
 }
 unsigned Cartridge::level_row(unsigned member, unsigned level) const {
     constexpr std::array<unsigned,4> operands{0x2b5d,0x2b68,0x2b74,0x2b80};

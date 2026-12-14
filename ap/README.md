@@ -91,24 +91,33 @@ same whether the server answers or not:
   without a server, and keeps trying to connect.
 - **Goal.** The ending tells the server the slot is done.
 
-Fight rewards, story gifts, buried items and shop slots hold only the slot's
-own items (or those of an item link group it is in, which count as its own:
-given in place, the server's copy counted as given): the randomizer's patch writes an item number there (no empty
-stand-in), and the game finds gifts, buried items and sales by the item they
-add. With Remote Items they keep that item in place, and the server's copy is
-counted without being given twice. Other players' items at chests, money
-chests, people and joins are empty in the game (an empty chest, nothing
-given) and go to their owner.
+**The stand-in.** Another player's item sits in the game as a stand-in item
+(the unused 3Dh, M SYSTEM, which is also the randomizer's EXP placeholder),
+named after what it stands for: "Alis found Hookshot". The game never adds it
+to the bag; the location is found as any other and the item goes to its
+owner. Its name follows the chest or fixed fight the game last took up
+(`C2E1`), the shop the scene picks (`C2DB`) and the shop row chosen. The
+Enhanced windows show the full name, every shop row its own; the Classic
+windows (the cartridge's own name table) its first eight letters, uppercase,
+and a shop with two stand-ins shows one name for both. A stand-in in a shop
+keeps the row's original price and sells once. People and joins give nothing
+for another player's item (the note names it).
+
+Story gifts and buried items hold only the slot's own items (or those of an
+item link group it is in, which count as its own: given in place, the
+server's copy counted as given): the client finds them by the item they add,
+so a shared stand-in could not tell them apart. With Remote Items they keep
+that item in place, and the server's copy is counted without being given
+twice.
 
 ## Item delivery
 
 The **Item Delivery** option decides where the slot's own items come from.
 With **Local Items** (the default) they sit in their chests, gifts and shops
 as in the randomizer, and only other players' items are stand-ins. With
-**Remote Items** the chests, money chests, people and joins of the slot are
-stand-ins and their items, the slot's own included, come from the server;
-fight rewards, gifts, buried items and shop slots keep the slot's own items
-in place. The
+**Remote Items** every location of the slot is a stand-in and its item, the
+slot's own included, comes from the server; gifts and buried items keep the
+slot's own items in place. The
 client reads the choice from slot data (`item_delivery`: 0 local, 1 remote):
 the first connection connects with `items_handling` `0b101` and widens it to
 `0b111` for Remote Items; during play the link connects with the right one.
@@ -163,7 +172,8 @@ again, and sends that location once the server is back.
 1. Export tool and apworld: done.
 2. Client connects and builds the slot's `placement.txt`: done.
 3. Sending checks, and 4. receiving items: done (offline queue, reconnects, notes).
-5. Other players' items: chests, money chests, people and joins are empty in
-   the game; fight rewards, gifts, buried items and shops hold only the
-   slot's own items.
-6. Shops showing another player's item. 7. Hints, DeathLink, messages. 8. Android.
+5. Other players' items: the stand-in, named after the item, at chests,
+   money chests, fight rewards and shop slots; people and joins give nothing.
+   Hints: done.
+6. Gifts and buried items holding other players' items (they need a way to
+   tell the events apart). 7. DeathLink, messages. 8. Android.

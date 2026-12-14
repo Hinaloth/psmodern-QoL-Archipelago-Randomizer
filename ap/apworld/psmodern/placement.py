@@ -2,12 +2,11 @@
 # A slot written as the randomizer's own placement file (psmodern-placement 1,
 # rando/generator.cpp write_placement), so PSModern's randomizer can read it
 # as it reads a seed's. Another player's item at one of this slot's locations
-# is written as nothing here; the client gives it its stand-in. With Remote
-# Items every location of the slot is a stand-in except the fight rewards,
-# gifts, buried items and shop slots, which keep their own item
-# (locations.KEPT_IN_PLACE),
-# unless the file is for the logic check (own_items=True), which needs the
-# slot's own contents.
+# is the stand-in here (locations.STAND_IN; people and joins: nothing, the
+# session gives their item). With Remote Items every location of the slot is
+# one too except the gifts and buried items, which keep their own item
+# (locations.KEPT_IN_PLACE), unless the file is for the logic check
+# (own_items=True), which needs the slot's own contents.
 from __future__ import annotations
 
 from . import items, locations
@@ -65,7 +64,9 @@ def placement_text(world, seed: int, own_items: bool = False) -> str:
             if world.options.item_delivery == world.options.item_delivery.option_remote_items and not own_items \
                     and entry.kind not in locations.KEPT_IN_PLACE:
                 own = False
-            content = content_of(item) if own else (0, 0, 0, 0)
+            content = content_of(item) if own else None
+            if content is None or not locations.native(content, entry.kind):
+                content = (0, 0, 0, 0) if entry.kind in ("npc", "join") else (locations.STAND_IN, 0, 0, 0)
             shuffled = 1
         else:
             content = (entry.item, entry.money, int(entry.companion), 0)

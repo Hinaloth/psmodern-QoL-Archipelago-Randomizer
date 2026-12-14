@@ -116,7 +116,9 @@ def main() -> int:
                             item, owner = placed[address][:2]
                             kept = entry.kind in locations.KEPT_IN_PLACE
                             c = content_of(SimpleNamespace(name=id_to_name[item])) \
-                                if owner in mine and (not remote or kept) else (0, 0, 0, 0)
+                                if owner in mine and (not remote or kept) else None
+                            if c is None or not locations.native(c, entry.kind):
+                                c = (0, 0, 0, 0) if entry.kind in ("npc", "join") else (locations.STAND_IN, 0, 0, 0)
                             want = (c[0], c[1], c[2], 1) + ((c[3],) if c[3] else ())
                         else:
                             want = (entry.item, entry.money, int(entry.companion), 0)

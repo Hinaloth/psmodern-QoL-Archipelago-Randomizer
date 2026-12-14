@@ -68,8 +68,8 @@ class PSModernWorld(World):
                 if entry.missable:
                     location.progress_type = LocationProgressType.EXCLUDED
                 if entry.kind in locations.KEPT_IN_PLACE:
-                    # Fight rewards, story gifts, buried items and shop slots
-                    # hold only this slot's own items (locations.KEPT_IN_PLACE).
+                    # Story gifts and buried items hold only this slot's own
+                    # items (locations.KEPT_IN_PLACE).
                     accepts, own = self._accepts(entry), self.own
                     location.item_rule = lambda item, accepts=accepts: own(item) and accepts(item)
                 elif not self.options.item_delivery == self.options.item_delivery.option_remote_items:
@@ -89,7 +89,8 @@ class PSModernWorld(World):
         """What of this slot's own items a location can hold (rando/generator.cpp, accepts()).
         With Local Items: the randomizer gives a companion, meseta or experience only where it can.
         With Remote Items the client hands over everything, so anything goes anywhere, except at the
-        locations that keep their own item in place (locations.KEPT_IN_PLACE)."""
+        locations that keep their own item in place (locations.KEPT_IN_PLACE). Another player's item
+        goes anywhere else: the game shows the stand-in there, named after it."""
         chest = entry.kind in ("item_chest", "money_chest")
         delivered = entry.kind in ("npc", "join")
 

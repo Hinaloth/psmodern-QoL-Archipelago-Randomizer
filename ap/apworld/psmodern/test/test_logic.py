@@ -86,7 +86,9 @@ class RemoteItems(WorldTestBase):
         kept = [words for words in shuffled if kinds[int(words[1])] in locations.KEPT_IN_PLACE]
         self.assertTrue(kept)
         self.assertTrue(all(words[2:5] != ["0", "0", "0"] for words in kept))
-        self.assertTrue(all(words[2:5] == ["0", "0", "0"] and len(words) == 6
+        stand_in = [str(locations.STAND_IN), "0", "0"]
+        self.assertTrue(all(words[2:5] == (["0", "0", "0"] if kinds[int(words[1])] in ("npc", "join") else stand_in)
+                            and len(words) == 6
                             for words in shuffled if kinds[int(words[1])] not in locations.KEPT_IN_PLACE))
         check = [line.split() for line in placement_text(self.world, 3, own_items=True).splitlines()
                  if line.startswith("location ")]
@@ -95,7 +97,7 @@ class RemoteItems(WorldTestBase):
 
 
 class KeptInPlaceOwnItems(WorldTestBase):
-    """Gifts, buried items and shop slots only take the slot's own items."""
+    """Gifts and buried items only take the slot's own items."""
     game = items.GAME
     options = {"progressive_companions": True}
 

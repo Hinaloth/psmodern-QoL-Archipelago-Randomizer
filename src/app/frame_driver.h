@@ -93,8 +93,13 @@ public:
     // the add is skipped (the driver returns to `back`).
     virtual bool adding(rando::Ram& ram,std::uint16_t back,std::uint8_t item)=0;
     // 00:2BE6 with a sale chosen: the row's item byte (its image offset when
-    // the row is in the cartridge) and the item.
-    virtual void shop_choice(std::optional<std::uint32_t> row,std::uint8_t item)=0;
+    // the row is in the cartridge) and the item. A note refuses the sale (the
+    // list is left, no money taken).
+    virtual std::optional<std::string> shop_choice(std::optional<std::uint32_t> row,std::uint8_t item)=0;
+    // Every frame: the layer's stand-in item and its names (the Enhanced
+    // windows name it from these; the layer renames it in the cartridge's
+    // own table itself), or null.
+    virtual const retro::StandInNames* stand_in(const rando::Ram& ram,bool portuguese)=0;
     // The ending began (01:45DD).
     virtual void ending()=0;
     // A message started through 01:575A (a hint person's telling among them).
@@ -237,6 +242,7 @@ public:
 private:
     std::shared_ptr<rando::Session> rando_;
     std::shared_ptr<SeedLayer> layer_;
+    const retro::StandInNames* stand_in_=nullptr;   // the layer's, this frame
     bool rando_call_=false;
     Z80 rando_caller_{};
     std::uint16_t rando_return_=0;

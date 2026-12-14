@@ -10,6 +10,8 @@ namespace {
 constexpr std::uint16_t chest_return=0x2948, buried_return=0x28c2, shop_return=0x2c22;
 // The done flag of the object being opened or fought (01:6997 stores it, 00:28F3 sets it).
 constexpr std::uint16_t pending_object_flag=0xC2E1;
+// The town scene byte: its low five bits pick the shop list (00:38F9).
+constexpr std::uint16_t scene_byte=0xC2DB;
 std::uint16_t word(const Ram& ram, std::uint16_t at) {
     return static_cast<std::uint16_t>(ram.peek(at)|(ram.peek(static_cast<std::uint16_t>(at+1))<<8));
 }
@@ -47,6 +49,7 @@ Game::Game(Catalog catalog, Placement placement, Delivery delivery, int player,
         const auto flag=static_cast<std::uint16_t>(image[at+1]|(image[at+2]<<8));
         for(auto& f:flagged_) if(f.chest && f.flag==flag) f.locked=true;
     }
+    if(0x38FA<image.size()) shop_tables_=image[0x38F9]|(image[0x38FA]<<8);
     // Each record's level table in bank 3 (00:17BF holds four
     // `ld iy,record; ld de,table` pairs, ten bytes apart), as the session reads it.
     for(unsigned k=0;k<4;++k) {
@@ -100,15 +103,26 @@ void Game::shop_choice(std::optional<std::uint32_t> row, std::uint8_t item) {
         }
 }
 
-Game::Add Game::adding(std::uint16_t back, std::uint8_t item, const SlotState& state) {
+Game::Add Game::adding(std::uint16_t back, std::uint8_t item, const SlotState& state, const Ram& ram) {
     Add add;
     add.skip=item==0;
-    if(back==chest_return) return add;                     // chests are found by their flags
+    // The slot's own content behind a stand-in, given by the client (Local Items).
+    const auto take_up=[&](std::uint16_t location) {
+        add.skip=true;
+        if(delivery_!=Delivery::local_items) return;
+        if(const auto own=state.own.find(location);own!=state.own.end()) local_.push_back(own->second);
+    };
+    if(back==chest_return) {                               // chests and fights are found by their flags
+        if(item==stand_in_item)
+            if(const auto at=pending_object(ram);at && stand_in_at(*at)) take_up(*at);
+        return add;
+    }
     const auto unfound=[&](std::uint16_t id) {
         return !state.found.count(id) && std::find(events_.begin(),events_.end(),id)==events_.end();
     };
     if(back==shop_return) {
         if(shop_row_ && unfound(*shop_row_)) { add.location=*shop_row_; events_.push_back(*shop_row_); }
+        if(shop_row_ && item==stand_in_item && stand_in_at(*shop_row_)) take_up(*shop_row_);
         shop_row_.reset();
         return add;
     }
@@ -157,6 +171,51 @@ std::string Game::item_name(std::int64_t item, bool portuguese) const {
     if(c->money) return std::to_string(c->money)+(portuguese ? " mesetas" : " meseta");
     if(c->xp) return std::to_string(c->xp)+" XP";
     return portuguese ? "Nada" : "Nothing";
+}
+
+std::optional<std::string> Game::refused_sale(const SlotState& state, bool portuguese) const {
+    if(!shop_row_ || !stand_in_at(*shop_row_)) return std::nullopt;
+    if(!state.found.count(*shop_row_) && std::find(events_.begin(),events_.end(),*shop_row_)==events_.end()) return std::nullopt;
+    return portuguese ? std::string("Este item já foi comprado") : std::string("This item was already bought");
+}
+
+bool Game::stand_in_at(std::uint16_t location) const {
+    const auto i=index_of(location);
+    return i && placement_.shuffled[*i] && is_stand_in(placement_.contents[*i]);
+}
+
+std::string Game::stand_in_label(std::uint16_t location, const SlotState& state, bool portuguese) const {
+    if(const auto p=state.placed.find(location);p!=state.placed.end() && !p->second.name.empty()) return p->second.name;
+    if(const auto o=state.own.find(location);o!=state.own.end()) return item_name(o->second,portuguese);
+    return stand_in_name;
+}
+
+std::optional<std::uint16_t> Game::pending_object(const Ram& ram) const {
+    const auto flag=word(ram,pending_object_flag);
+    for(const auto& f:flagged_) if(f.chest && f.flag==flag) return f.location;
+    return std::nullopt;
+}
+
+std::vector<std::pair<std::uint32_t,std::uint16_t>> Game::shop_rows(const Ram& ram) const {
+    std::vector<std::pair<std::uint32_t,std::uint16_t>> out;
+    if(!shop_tables_) return out;
+    const unsigned table=shop_tables_+10u*(ram.peek(scene_byte)&31u);
+    for(unsigned row=0;row<3;++row) {
+        const std::uint32_t at=3*0x4000u+((table+1u+3u*row)&0x3FFFu);
+        for(const auto& [offset,location]:stand_in_rows()) if(offset==at) out.push_back({offset,location});
+    }
+    return out;
+}
+
+std::vector<std::pair<std::uint32_t,std::uint16_t>> Game::stand_in_rows() const {
+    std::vector<std::pair<std::uint32_t,std::uint16_t>> out;
+    const auto& locations=catalog_.locations();
+    for(std::size_t i=0;i<locations.size() && i<placement_.shuffled.size();++i) {
+        const auto& l=locations[i];
+        if(l.kind==LocationKind::shop_slot && placement_.shuffled[i] && is_stand_in(placement_.contents[i]) && !l.item_operands.empty())
+            out.push_back({static_cast<std::uint32_t>(l.item_operands.front()),l.id});
+    }
+    return out;
 }
 
 void Game::heard(std::uint16_t message) {
@@ -227,6 +286,33 @@ bool Game::give_experience(Ram& ram, unsigned xp, Session::Result& result, bool 
 
 Session::Result Game::deliver(Ram& ram, const SlotState& state, bool portuguese, std::uint64_t frame) {
     Session::Result result;
+    // First the slot's own contents taken up behind stand-ins (Local Items).
+    if(!local_.empty()) {
+        const auto item=local_.front();
+        const auto c=content_of(item);
+        const auto received=[&] { result.notices.push_back((portuguese ? "Recebeu " : "Received ")+item_name(item,portuguese)); };
+        if(c && (c->item || c->companion)) {
+            const auto count=ram.peek(party::inventory_count);
+            if(count>=party::inventory_slots) {
+                if(!full_notice_shown_ || frame>=full_notice_frame_+60*30) {
+                    full_notice_shown_=true; full_notice_frame_=frame;
+                    result.notices.push_back((portuguese ? "Bolsa cheia: libere espaço para " : "Bag full: make room for ")+item_name(item,portuguese));
+                }
+                return result;
+            }
+            ram.poke(static_cast<std::uint16_t>(party::inventory+count),c->companion ? item::companion_token : c->item);
+            ram.poke(party::inventory_count,static_cast<std::uint8_t>(count+1));
+            received();
+        } else if(c && c->money) {
+            put(ram,party::money,std::min(0xFFFFu,unsigned(word(ram,party::money))+c->money));
+            received();
+        } else if(c && c->xp) {
+            received();
+            give_experience(ram,c->xp,result,portuguese);
+        }
+        local_.erase(local_.begin());
+        return result;
+    }
     const unsigned n=given(ram);
     if(n>=state.received.size()) return result;
     const auto& r=state.received[n];

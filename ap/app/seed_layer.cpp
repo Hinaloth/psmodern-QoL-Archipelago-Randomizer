@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ap/app/seed_layer.h"
+#include "rando/patch.h"
+#include <cctype>
 #include <chrono>
 #include <ctime>
 #include <fstream>
@@ -7,10 +9,75 @@
 #include <sstream>
 
 namespace psmodern::ap {
-ArchipelagoLayer::ArchipelagoLayer(SlotStart start, Game game, SlotState state)
+ArchipelagoLayer::ArchipelagoLayer(SlotStart start, Game game, SlotState state, std::vector<Image> images)
     : file_(start.folder/"state.txt"), state_(std::move(state)), game_(std::move(game)),
       link_(std::move(start),state_,[this] { save(); }) {
+    names_.item=stand_in_item;
+    for(const auto& image:images) {
+        if(!image.patched || !image.original || !rando::is_patched(*image.patched)) continue;
+        // The session's own copy (patched_session_image): never the player's file.
+        auto& bytes=const_cast<Memory::Rom&>(*image.patched);
+        const rando::Catalog catalog(*image.original);
+        Entry e{image.patched,catalog.item_name_entry(stand_in_item),catalog.name_end()};
+        if(!e.end || e.name+8>bytes.size()) continue;
+        // A stand-in shop row keeps the row's original price.
+        for(const auto& l:catalog.locations())
+            if(l.kind==rando::LocationKind::shop_slot && l.price+1<bytes.size() && game_.stand_in_at(l.id)) {
+                bytes[l.price]=(*image.original)[l.price];
+                bytes[l.price+1]=(*image.original)[l.price+1];
+            }
+        entries_.push_back(e);
+    }
+    rename(stand_in_name);
     save();
+}
+
+// The first eight letters the cartridge's font has (uppercase), then its name end.
+void ArchipelagoLayer::rename(const std::string& full) {
+    std::string letters;
+    for(const char c:full) {
+        const char u=static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+        if((u>='A' && u<='Z') || (u>='0' && u<='9') || u==' ' || u=='.' || u=='-') letters+=u;
+        if(letters.size()==8) break;
+    }
+    while(!letters.empty() && letters.back()==' ') letters.pop_back();
+    if(letters.empty()) letters=stand_in_name;
+    if(letters==written_) return;
+    written_=letters;
+    for(const auto& e:entries_) {
+        auto& bytes=const_cast<Memory::Rom&>(*e.image);
+        for(unsigned k=0;k<8;++k)
+            bytes[e.name+k]=k<letters.size() ? static_cast<std::uint8_t>(letters[k]) : k==letters.size() ? e.end : std::uint8_t{' '};
+    }
+}
+
+const app::retro::StandInNames* ArchipelagoLayer::stand_in(const rando::Ram& ram, bool portuguese) {
+    try {
+        // What the name follows: a new chest or fight, a shop's scene, a chosen row.
+        const auto pending=static_cast<std::uint16_t>(ram.peek(0xC2E1)|(ram.peek(0xC2E2)<<8));
+        if(!last_pending_ || pending!=*last_pending_) {
+            last_pending_=pending;
+            const auto at=game_.pending_object(ram);
+            named_=at && game_.stand_in_at(*at) ? at : std::nullopt;
+        }
+        const unsigned scene=ram.peek(0xC2DB);
+        if(scene!=last_scene_) {
+            last_scene_=scene;
+            if(const auto rows=game_.shop_rows(ram);!rows.empty()) named_=rows.front().second;
+        }
+        if(const auto row=game_.chosen_row();row && game_.stand_in_at(*row)) named_=row;
+        if(frames_++%30==0 || portuguese!=names_portuguese_) {
+            names_portuguese_=portuguese;
+            names_.rows.clear();
+            for(const auto& [offset,location]:game_.stand_in_rows())
+                names_.rows[offset]=game_.stand_in_label(location,state_,portuguese);
+        }
+        // Without a stand-in to follow, the item is the slot's EXP placeholder (XP as Item).
+        names_.current=named_ ? game_.stand_in_label(*named_,state_,portuguese)
+                              : game_.placement().settings.xp_items ? std::string("EXP") : std::string(stand_in_name);
+        rename(names_.current);
+    } catch(const std::exception& e) { failed("names",e); }
+    return &names_;
 }
 
 void ArchipelagoLayer::save() {
@@ -85,12 +152,17 @@ rando::Session::Result ArchipelagoLayer::serve(rando::Ram& ram, bool portuguese,
     return result;
 }
 
-bool ArchipelagoLayer::adding(rando::Ram&, std::uint16_t back, std::uint8_t item) {
-    try { return game_.adding(back,item,state_).skip; }
+bool ArchipelagoLayer::adding(rando::Ram& ram, std::uint16_t back, std::uint8_t item) {
+    try { return game_.adding(back,item,state_,ram).skip; }
     catch(const std::exception& e) { failed("item add",e); return item==0; }
 }
 
-void ArchipelagoLayer::shop_choice(std::optional<std::uint32_t> row, std::uint8_t item) { game_.shop_choice(row,item); }
+std::optional<std::string> ArchipelagoLayer::shop_choice(std::optional<std::uint32_t> row, std::uint8_t item) {
+    try {
+        game_.shop_choice(row,item);
+        return game_.refused_sale(state_,names_portuguese_);
+    } catch(const std::exception& e) { failed("shop",e); return std::nullopt; }
+}
 
 void ArchipelagoLayer::heard(std::uint16_t message) {
     try { game_.heard(message); }
@@ -104,7 +176,8 @@ void ArchipelagoLayer::ending() {
     link_.send();
 }
 
-std::shared_ptr<ArchipelagoLayer> make_layer(const SlotStart& start, const app::SessionRoms& session) {
+std::shared_ptr<ArchipelagoLayer> make_layer(const SlotStart& start, const app::SessionRoms& session,
+                                             const app::SessionRoms& patched) {
     const auto& english=session.images[0];
     const auto& portuguese=session.images[1];
     const auto& base_image=english ? *english : *session.image(session.active);
@@ -127,6 +200,8 @@ std::shared_ptr<ArchipelagoLayer> make_layer(const SlotStart& start, const app::
         for(rando::ItemId id=rando::item::first;id<=rando::item::last;++id) (*names)[id]=pt.item_name(id);
     }
     Game game(std::move(catalog),std::move(*placement),state->delivery,state->player,base_image,names ? &*names : nullptr);
-    return std::make_shared<ArchipelagoLayer>(start,std::move(game),std::move(*state));
+    std::vector<ArchipelagoLayer::Image> images;
+    for(unsigned i=0;i<2;++i) images.push_back({patched.images[i],session.images[i]});
+    return std::make_shared<ArchipelagoLayer>(start,std::move(game),std::move(*state),std::move(images));
 }
 }

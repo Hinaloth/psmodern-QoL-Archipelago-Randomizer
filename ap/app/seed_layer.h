@@ -12,6 +12,13 @@
 // - the link's notes: connected, lost, retrying, refused.
 // - a hint person's hint, after their telling (NPC checks), which is also
 //   created on the server.
+//
+// The stand-in (ap/core/slot.h) is named after what it stands for: in the
+// cartridge's own item-name table (the Classic windows, its first eight
+// letters, uppercase) of the session's patched images, which the layer
+// renames as play goes, and in full for the Enhanced windows (stand_in()). The
+// name follows the chest or fight the game last took up (C2E1), the shop the
+// scene picks (C2DB) and the shop row chosen.
 #pragma once
 #include "ap/client/link.h"
 #include "ap/core/game.h"
@@ -23,11 +30,15 @@ namespace psmodern::ap {
 class ArchipelagoLayer final : public app::SeedLayer {
 public:
     // The slot's state file is `start.folder/state.txt`.
-    ArchipelagoLayer(SlotStart start, Game game, SlotState state);
+    // images: the session's patched images (renamed in place) with the
+    // originals they were made from (their shop prices).
+    struct Image { std::shared_ptr<const Memory::Rom> patched, original; };
+    ArchipelagoLayer(SlotStart start, Game game, SlotState state, std::vector<Image> images={});
     void frame(bool portuguese, std::vector<std::string>& notes) override;
     rando::Session::Result service(rando::Ram& ram, bool portuguese, std::uint64_t frame) override;
     bool adding(rando::Ram& ram, std::uint16_t back, std::uint8_t item) override;
-    void shop_choice(std::optional<std::uint32_t> row, std::uint8_t item) override;
+    std::optional<std::string> shop_choice(std::optional<std::uint32_t> row, std::uint8_t item) override;
+    const app::retro::StandInNames* stand_in(const rando::Ram& ram, bool portuguese) override;
     void ending() override;
     void heard(std::uint16_t message) override;
     const SlotState& state() const { return state_; }
@@ -42,6 +53,17 @@ private:
     Link link_;
     rando::Session::Result serve(rando::Ram& ram, bool portuguese, std::uint64_t frame);
     bool save_failed_=false, failure_noted_=false;
+    // The stand-in's names.
+    struct Entry { std::shared_ptr<const Memory::Rom> image; std::size_t name=0; std::uint8_t end=0; };
+    std::vector<Entry> entries_;
+    app::retro::StandInNames names_;
+    std::optional<std::uint16_t> named_;              // the location the name follows, if any
+    std::optional<std::uint16_t> last_pending_;
+    unsigned last_scene_=0x100;
+    std::uint64_t frames_=0;
+    bool names_portuguese_=false;
+    std::string written_;                             // the eight letters in the table now
+    void rename(const std::string& full);
     std::vector<std::string> pending_;    // notes made outside the frame call
 };
 
@@ -53,5 +75,7 @@ void record_error(const std::filesystem::path& root, const std::string& what);
 // from its folder, the catalog from the session's cartridges as the
 // randomizer's session reads them. Throws std::runtime_error, for the player,
 // when the folder's placement or state cannot be read.
-std::shared_ptr<ArchipelagoLayer> make_layer(const SlotStart& start, const app::SessionRoms& session);
+// patched: the session as played (its images renamed as play goes).
+std::shared_ptr<ArchipelagoLayer> make_layer(const SlotStart& start, const app::SessionRoms& session,
+                                             const app::SessionRoms& patched);
 }

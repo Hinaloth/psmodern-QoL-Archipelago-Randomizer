@@ -66,6 +66,8 @@ public:
     // reads the current cartridge for each event, including after a swap.
     explicit RetroTextSession(const TextSource* source=nullptr):source_(source) {}
     std::optional<std::uint16_t> observe(Machine& machine,unsigned pc,const WindowState& windows={});
+    // A seed layer's stand-in names (ap/), for the item a message names.
+    void set_stand_in(const StandInNames* names) { stand_in_=names; }
     FrameInput input(FrameInput input,bool paused=false);
     void presented(const TextPage& page);
     const TextPage& view() const {return view_;}
@@ -91,6 +93,7 @@ private:
         void restore(Machine& machine) const;
     };
     const TextSource* source_;
+    const StandInNames* stand_in_=nullptr;
     std::vector<std::vector<std::string>> pages_;
     TextPage view_;
     std::array<unsigned,4> events_{};

@@ -674,7 +674,7 @@ int main(int argc,char** argv) {
                     try {
                         const auto& start=*chosen->archipelago;
                         const auto seeded=randomize_session(chosen->session,start.settings,start.folder);
-                        auto layer=ap::make_layer(start,chosen->session);
+                        auto layer=ap::make_layer(start,chosen->session,seeded.session);
                         std::cerr<<"Archipelago slot "<<layer->state().seed_name<<", player "<<layer->state().player<<": saves in "<<seeded.folder.string()<<'\n';
                         result=play(seeded.session,&*display,{},{},seeded.folder,seeded.rando,layer);
                     } catch(const std::exception& e) {

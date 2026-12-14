@@ -2,18 +2,27 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
 
 namespace psmodern::app { struct TranslationVariant; }
 namespace psmodern::app::retro {
+// A seed layer's stand-in item (ap/), named after what it stands for: the
+// name now, and per shop row (the row's item byte as an image offset).
+struct StandInNames {
+    unsigned item=0;                       // 0: none
+    std::string current;
+    std::map<std::uint32_t,std::string> rows;
+};
 // A read-only view of the selected cartridge and one captured work-RAM image.
 // Slot 2 reads name the desired bank explicitly and never touch the live mapper.
 class Cartridge {
 public:
     Cartridge(std::span<const std::uint8_t> rom, std::span<const std::uint8_t,8192> ram,
-              const TranslationVariant* translation=nullptr) : translation_(translation),rom_(rom),ram_(ram) {}
+              const TranslationVariant* translation=nullptr,const StandInNames* stand_in=nullptr)
+        : translation_(translation),stand_in_(stand_in),rom_(rom),ram_(ram) {}
     const TranslationVariant* translation() const {return translation_;}
     unsigned byte(unsigned address, unsigned bank=0) const;
     unsigned word(unsigned address, unsigned bank=0) const;
@@ -28,6 +37,8 @@ public:
     unsigned spell_cost(unsigned spell) const;
     struct ShopItem { unsigned id, price; };
     ShopItem shop_item(unsigned row) const;
+    // A shop row's item name: a stand-in row's own name, else item_name().
+    std::string shop_item_name(unsigned row) const;
     unsigned shop_count() const;
     struct Comparison {
         unsigned slot, before, after;
@@ -37,6 +48,7 @@ public:
     std::optional<unsigned> next_experience(unsigned member) const;
 private:
     const TranslationVariant* translation_;
+    const StandInNames* stand_in_=nullptr;
     unsigned level_row(unsigned member, unsigned level) const;
     unsigned shop_table() const;
     std::span<const std::uint8_t> rom_;

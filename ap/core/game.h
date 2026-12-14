@@ -52,14 +52,36 @@ public:
     // 00:279F is about to add `item`, returning to `back`. The location it
     // finds, if any (not yet in `state`), and whether the add is to be skipped
     // (an item number of 0 is never added).
+    // A stand-in's add is always skipped (the game never carries it); with
+    // Local Items one standing for the slot's own content queues that
+    // content for the next wait.
     struct Add { std::optional<std::uint16_t> location; bool skip=false; };
-    Add adding(std::uint16_t back, std::uint8_t item, const SlotState& state);
+    Add adding(std::uint16_t back, std::uint8_t item, const SlotState& state, const rando::Ram& ram);
     // 00:2BE6: the chosen shop row's item byte, as an image offset when the
     // row is in the cartridge.
     void shop_choice(std::optional<std::uint32_t> row, std::uint8_t item);
+    // After shop_choice: a note refusing the sale when the row is a stand-in
+    // whose location is already found (it is bought once).
+    std::optional<std::string> refused_sale(const SlotState& state, bool portuguese) const;
+    // The shop slot last chosen, until its add.
+    std::optional<std::uint16_t> chosen_row() const { return shop_row_; }
     // The slot's locations the RAM shows done and `state` does not have yet,
     // and those adding() found since the last call.
     std::vector<std::uint16_t> found(const rando::Ram& ram, const SlotState& state);
+
+    // What a stand-in is called (full name): the item it stands for, from the
+    // state (another player's, once named, or the slot's own); "AP ITEM"
+    // while unknown.
+    std::string stand_in_label(std::uint16_t location, const SlotState& state, bool portuguese) const;
+    // The location whose object (chest or fight) the game last took up: the
+    // pending done flag (C2E1) as a location of the slot.
+    std::optional<std::uint16_t> pending_object(const rando::Ram& ram) const;
+    // The shop slots of the shop the scene byte (C2DB) picks, as the image
+    // offsets of their item bytes with their locations.
+    std::vector<std::pair<std::uint32_t,std::uint16_t>> shop_rows(const rando::Ram& ram) const;
+    // Every stand-in shop row: its item byte's image offset and location.
+    std::vector<std::pair<std::uint32_t,std::uint16_t>> stand_in_rows() const;
+    bool stand_in_at(std::uint16_t location) const;
 
     // At an exploration wait: delivers the next received item, if any.
     rando::Session::Result deliver(rando::Ram& ram, const SlotState& state, bool portuguese, std::uint64_t frame);
@@ -101,6 +123,8 @@ private:
     std::vector<std::uint16_t> events_;              // gifts, buried items and shop slots found by adding()
     std::optional<std::uint16_t> shop_row_;          // the shop slot chosen at 00:2BE6
     std::vector<std::uint16_t> told_;                // hint people heard since take_told()
+    std::vector<std::int64_t> local_;                // the slot's own contents of stand-ins taken up, to give
+    unsigned shop_tables_=0;                         // 00:38F9's operand: the shop lists in bank 3
     std::array<std::array<std::uint16_t,31>,4> thresholds_{};
     std::uint64_t full_notice_frame_=0;
     bool full_notice_shown_=false;

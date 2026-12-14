@@ -62,8 +62,13 @@ void Link::attempt(Clock::time_point now) {
         for(const auto& i:items) {
             const auto id=i.location-base_id;
             if(id<0 || id>0xFFFF) continue;
-            if(i.player==state_.player) state_.placed.erase(static_cast<std::uint16_t>(id));
-            else state_.placed[static_cast<std::uint16_t>(id)]={i.item,i.player,{}};
+            if(i.player==state_.player) {
+                state_.placed.erase(static_cast<std::uint16_t>(id));
+                state_.own[static_cast<std::uint16_t>(id)]=i.item;
+            } else {
+                state_.own.erase(static_cast<std::uint16_t>(id));
+                state_.placed[static_cast<std::uint16_t>(id)]={i.item,i.player,{}};
+            }
         }
         name_placed();
         save_();
