@@ -55,6 +55,12 @@ int main(int argc, char** argv) {
            <<"# 42h-44h the first, second and third companion in the party.\n\n"
            <<"FORMAT = "<<psmodern::ap::slot_format<<"\n"
            <<"FINGERPRINT = \"" <<psmodern::ap::fingerprint(catalog)<<"\"\n\n"<<psmodern::ap::catalog_data(catalog);
+        // The people whose telling gives a hint (with NPC checks), by catalog ID.
+        out<<"\nHINT_PEOPLE = [";
+        bool first=true;
+        for(const auto& l:catalog.locations())
+            if(l.kind==LocationKind::npc && l.hint) { out<<(first ? "" : ", ")<<"0x"<<std::hex<<l.id<<std::dec; first=false; }
+        out<<"]\n";
         if(!out) { std::cerr<<"cannot write "<<argv[2]<<"\n"; return 1; }
 
         if(argc>3) {

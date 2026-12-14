@@ -97,6 +97,8 @@ public:
     virtual void shop_choice(std::optional<std::uint32_t> row,std::uint8_t item)=0;
     // The ending began (01:45DD).
     virtual void ending()=0;
+    // A message started through 01:575A (a hint person's telling among them).
+    virtual void heard(std::uint16_t message)=0;
 };
 
 class FrameDriver {

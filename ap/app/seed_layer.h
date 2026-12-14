@@ -10,6 +10,8 @@
 //   item needs no note, the game shows it.
 // - "Received <item> from <player>" for each item delivered.
 // - the link's notes: connected, lost, retrying, refused.
+// - a hint person's hint, after their telling (NPC checks), which is also
+//   created on the server.
 #pragma once
 #include "ap/client/link.h"
 #include "ap/core/game.h"
@@ -27,6 +29,7 @@ public:
     bool adding(rando::Ram& ram, std::uint16_t back, std::uint8_t item) override;
     void shop_choice(std::optional<std::uint32_t> row, std::uint8_t item) override;
     void ending() override;
+    void heard(std::uint16_t message) override;
     const SlotState& state() const { return state_; }
 private:
     void save();

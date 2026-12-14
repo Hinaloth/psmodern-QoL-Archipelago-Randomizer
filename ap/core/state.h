@@ -11,6 +11,7 @@
 //   start and an older save all simply wait on this list.
 // - the names notes need while offline: players and the items other players
 //   get from this slot's locations.
+// - the hints the slot's people tell, and which people have told theirs.
 // - whether the goal is reached, and whether the server knows.
 //
 // The file is rewritten whole (to a temporary, then renamed) on every change.
@@ -43,6 +44,13 @@ struct SlotState {
     // and name (empty until the server's data package has named it).
     struct Placed { std::int64_t id=0; int player=0; std::string name; };
     std::map<std::uint16_t,Placed> placed;
+    // The slot's hints (from its slot data), each with the name of its
+    // location when it is in another world (empty until the server's data
+    // package has named it), and the hint people heard so far: their hints
+    // are created on the server, again at each connection.
+    struct Hint { Slot::Hint hint; std::string location_name; };
+    std::vector<Hint> hints;
+    std::set<std::uint16_t> told;
     bool goal=false, goal_sent=false;
 
     // The checks still to send.

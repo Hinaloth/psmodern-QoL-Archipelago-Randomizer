@@ -68,6 +68,15 @@ public:
 
     // Names for notes: one of this game's items (by AP ID), in English or Portuguese.
     std::string item_name(std::int64_t item, bool portuguese) const;
+
+    // Hints (with NPC checks). A message started through 01:575A: a hint
+    // person's telling is kept until take_told() hands it over.
+    void heard(std::uint16_t message);
+    std::vector<std::uint16_t> take_told();
+    // "Hint: <item> is in <place>." for this slot's world (the location's
+    // region, as the randomizer's hints say), "Hint: <item> is in <player>'s
+    // world: <location>." for another.
+    std::string hint_text(const SlotState::Hint& hint, const SlotState& state, bool portuguese) const;
     const rando::Catalog& catalog() const { return catalog_; }
     const rando::Placement& placement() const { return placement_; }
     bool in_slot(std::uint16_t location) const;
@@ -91,6 +100,7 @@ private:
     std::vector<Flagged> flagged_;                   // chests, fights, people and joins of the slot
     std::vector<std::uint16_t> events_;              // gifts, buried items and shop slots found by adding()
     std::optional<std::uint16_t> shop_row_;          // the shop slot chosen at 00:2BE6
+    std::vector<std::uint16_t> told_;                // hint people heard since take_told()
     std::array<std::array<std::uint16_t,31>,4> thresholds_{};
     std::uint64_t full_notice_frame_=0;
     bool full_notice_shown_=false;

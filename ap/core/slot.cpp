@@ -123,7 +123,24 @@ Slot read_slot_data(const std::string& text, const Catalog& catalog, std::uint64
         if(!data["link_groups"].is_array()) throw std::runtime_error("The slot's settings have unreadable item links.");
         for(const auto& g:data["link_groups"]) if(g.is_number_integer()) slot.link_groups.insert(g.get<int>());
     }
+    slot.hints=read_slot_hints(text);
     return slot;
+}
+
+std::vector<Slot::Hint> read_slot_hints(const std::string& text) {
+    std::vector<Slot::Hint> out;
+    const auto data=nlohmann::json::parse(text,nullptr,false);
+    if(!data.is_object() || !data.contains("hints") || !data["hints"].is_array()) return out;
+    for(const auto& h:data["hints"]) {
+        if(!h.is_array() || h.size()<4) continue;
+        bool numbers=true;
+        for(std::size_t k=0;k<4;++k) numbers=numbers && h[k].is_number_integer();
+        if(!numbers) continue;
+        const auto person=h[0].get<std::int64_t>()-base_id;
+        if(person<0 || person>0xFFFF) continue;
+        out.push_back({static_cast<std::uint16_t>(person),h[1].get<int>(),h[2].get<std::int64_t>(),h[3].get<std::int64_t>()});
+    }
+    return out;
 }
 
 Placement build_placement(const Catalog& catalog, const Slot& slot, const std::map<std::uint16_t,Scouted>& scouted, int own_player) {

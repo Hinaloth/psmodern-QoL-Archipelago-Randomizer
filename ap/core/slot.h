@@ -12,6 +12,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace psmodern::ap {
 // The apworld's IDs: a location is base_id + its catalog ID; an item is
@@ -40,7 +41,18 @@ struct Slot {
     // The item link groups the slot is in: their items count as its own in
     // its game (given in place; the server's copy is counted as given).
     std::set<int> link_groups;
+    // With NPC checks: what each hint person tells (the apworld's choice).
+    struct Hint {
+        std::uint16_t person=0;     // the person's catalog ID
+        int player=0;               // whose world holds the item
+        std::int64_t location=0;    // its AP location ID there
+        std::int64_t item=0;        // the item, one of this slot's (AP ID)
+        bool operator==(const Hint&) const = default;
+    };
+    std::vector<Hint> hints;
 };
+// The hints alone from slot data (JSON text); none when it has none.
+std::vector<Slot::Hint> read_slot_hints(const std::string& json);
 // The slot's settings from its slot data (JSON text). The settings' seed is
 // the number given; it only names the slot in the spoiler. Throws
 // std::runtime_error, with a message for the player, when the slot data is

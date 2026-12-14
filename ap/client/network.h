@@ -53,6 +53,10 @@ public:
     std::vector<std::pair<int,std::string>> players() const;   // this team's slots and names
     // An item's name in its player's game; "Unknown" until the data package is in.
     std::string item_name(std::int64_t item, int player) const;
+    // A location of the given player's game; "Unknown" before the data package names it.
+    std::string location_name(std::int64_t location, int player) const;
+    // Hints on the server for these locations of `player` (CreateHints).
+    void create_hints(int player, const std::vector<std::int64_t>& locations);
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;

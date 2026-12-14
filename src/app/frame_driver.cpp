@@ -694,6 +694,7 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
         {
             MachineRam ram(*machine_);
             rando_->heard(machine_->cpu().hl.uint16_value,ram);
+            if (layer_) layer_->heard(machine_->cpu().hl.uint16_value);
         }
         if (effective_interface()==InterfaceMode::enhanced && !machine_->depth() &&
             mapping==Memory::Mapping{Memory::Kind::rom,1}) {

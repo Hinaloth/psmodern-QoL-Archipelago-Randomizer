@@ -48,6 +48,9 @@ std::string SlotState::text() const {
     for(const auto id:confirmed) if(!found.count(id)) out<<"found\t"<<id<<"\t2\n";   // confirmed, not seen here
     for(const auto& [id,p]:placed) out<<"placed\t"<<id<<"\t"<<p.id<<"\t"<<p.player<<"\t"<<clean(p.name)<<"\n";
     for(const auto& r:received) out<<"received\t"<<r.item<<"\t"<<r.player<<"\t"<<r.location<<"\n";
+    for(const auto& h:hints)
+        out<<"hint\t"<<h.hint.person<<"\t"<<h.hint.player<<"\t"<<h.hint.location<<"\t"<<h.hint.item<<"\t"<<clean(h.location_name)<<"\n";
+    for(const auto person:told) out<<"told\t"<<person<<"\n";
     return out.str();
 }
 
@@ -77,6 +80,11 @@ std::optional<SlotState> SlotState::parse(const std::string& text) {
                 if(f[2]!="0") s.confirmed.insert(id);
             } else if(key=="placed") { need(5); s.placed[static_cast<std::uint16_t>(std::stoul(f[1]))]={std::stoll(f[2]),std::stoi(f[3]),f[4]}; }
             else if(key=="received") { need(4); s.received.push_back({std::stoll(f[1]),std::stoi(f[2]),std::stoll(f[3])}); }
+            else if(key=="hint") {
+                need(6);
+                s.hints.push_back({{static_cast<std::uint16_t>(std::stoul(f[1])),std::stoi(f[2]),std::stoll(f[3]),std::stoll(f[4])},f[5]});
+            }
+            else if(key=="told") { need(2); s.told.insert(static_cast<std::uint16_t>(std::stoul(f[1]))); }
             // Unknown keys are left for a later version.
         }
     } catch(const std::exception&) {

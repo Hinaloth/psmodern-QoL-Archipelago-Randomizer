@@ -73,6 +73,12 @@ rando::Session::Result ArchipelagoLayer::serve(rando::Ram& ram, bool portuguese,
         save();
         link_.send();
     }
+    // Hints after the people's windows close, as the randomizer's.
+    for(const auto person:game_.take_told()) {
+        link_.told(person);
+        for(const auto& h:state_.hints)
+            if(h.hint.person==person) result.hints.push_back(game_.hint_text(h,state_,portuguese));
+    }
     auto delivered=game_.deliver(ram,state_,portuguese,frame);
     for(auto& n:delivered.notices) result.notices.push_back(std::move(n));
     result.calls=std::move(delivered.calls);
@@ -85,6 +91,11 @@ bool ArchipelagoLayer::adding(rando::Ram&, std::uint16_t back, std::uint8_t item
 }
 
 void ArchipelagoLayer::shop_choice(std::optional<std::uint32_t> row, std::uint8_t item) { game_.shop_choice(row,item); }
+
+void ArchipelagoLayer::heard(std::uint16_t message) {
+    try { game_.heard(message); }
+    catch(const std::exception& e) { failed("hint",e); }
+}
 
 void ArchipelagoLayer::ending() {
     if(state_.goal) return;

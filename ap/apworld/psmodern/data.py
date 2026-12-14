@@ -488,3 +488,5 @@ LOCATIONS = [
     (0x2302, "Maharu Cave", "Noah joins", "join", 0x0, 0, True, False, False, False, False,
      [(0x33, 0x34, 0x37)]),
 ]
+
+HINT_PEOPLE = [0x2201, 0x2202, 0x2203, 0x2204]

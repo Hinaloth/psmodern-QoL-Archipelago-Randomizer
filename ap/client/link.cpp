@@ -2,6 +2,7 @@
 #include "ap/client/link.h"
 #include "ap/client/network.h"
 #include <list>
+#include <map>
 
 namespace psmodern::ap {
 namespace {
@@ -40,7 +41,7 @@ void Link::attempt(Clock::time_point now) {
         for(const auto& r:reasons) joined+=(joined.empty() ? "" : "\n")+r;
         refusal_=joined.empty() ? std::string("?") : joined;
     };
-    h.connected=[this](const std::string&) { just_connected_=true; };
+    h.connected=[this](const std::string& data) { slot_data_=data; just_connected_=true; };
     h.disconnected=[this] { lost_=true; };
     h.received=[this](const std::vector<Network::Item>& items) {
         if(items.empty()) return;
@@ -73,6 +74,11 @@ void Link::attempt(Clock::time_point now) {
 
 void Link::name_placed() {
     if(!network_) return;
+    for(auto& h:state_.hints) {
+        if(!h.location_name.empty() || h.hint.player==state_.player) continue;
+        auto name=network_->location_name(h.hint.location,h.hint.player);
+        if(name!="Unknown") h.location_name=std::move(name);
+    }
     for(auto& [id,p]:state_.placed) {
         if(!p.name.empty()) continue;
         auto name=network_->item_name(p.id,p.player);
@@ -107,6 +113,15 @@ void Link::connected(bool pt, std::vector<std::string>& notes) {
                                  : (pt ? "Conectado ao Archipelago" : "Connected to Archipelago"));
     ever_online_=true;
     for(const auto& [n,name]:network_->players()) state_.players[n]=name;
+    // The slot's hints, kept with their names while they stay the same.
+    std::vector<SlotState::Hint> hints;
+    for(const auto& h:read_slot_hints(slot_data_)) {
+        SlotState::Hint kept{h,{}};
+        for(const auto& old:state_.hints) if(old.hint==h) kept.location_name=old.location_name;
+        hints.push_back(std::move(kept));
+    }
+    state_.hints=std::move(hints);
+    name_placed();
     for(const auto l:network_->checked_locations()) {
         const auto id=l-base_id;
         if(id>=0 && id<=0xFFFF) state_.confirmed.insert(static_cast<std::uint16_t>(id));
@@ -120,7 +135,20 @@ void Link::connected(bool pt, std::vector<std::string>& notes) {
         notes.push_back(pt ? std::to_string(unsent)+" locais achados offline enviados"
                            : std::to_string(unsent)+(unsent==1 ? " location" : " locations")+" found offline sent");
     send();
+    send_hints();
     save_();
+}
+
+void Link::told(std::uint16_t person) {
+    if(state_.told.insert(person).second) save_();
+    send_hints();
+}
+
+void Link::send_hints() {
+    if(!online_ || !network_) return;
+    std::map<int,std::vector<std::int64_t>> by_player;
+    for(const auto& h:state_.hints) if(state_.told.count(h.hint.person)) by_player[h.hint.player].push_back(h.hint.location);
+    for(const auto& [player,locations]:by_player) network_->create_hints(player,locations);
 }
 
 void Link::send() {

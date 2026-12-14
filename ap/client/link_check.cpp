@@ -11,6 +11,9 @@
 // 3. The server stops (the tool prints "STOP SERVER" and waits for a line on
 //    stdin): A notes the loss, finds a location offline, keeps retrying and
 //    after three failures says it retries every 30 seconds.
+// 2b. B (with NPC checks) has its people's hints from the slot data, those
+//    in A's world named; B's people tell them, and the server creates them
+//    ("CHECK HINTS n": the tool answers whether its log shows them).
 // 4. A is closed and opened again from its folder (a restart) while the
 //    server is down, then the server comes back ("START SERVER"): A
 //    reconnects, sends the location found offline, and the server confirms it.
@@ -100,6 +103,18 @@ int main(int argc, char** argv) {
         for(const auto& r:a.state.received) if(r.item==item && r.player==b.state.player) return true;
         return false;
     },10),"A receives the item from B");
+
+    step(!b.state.hints.empty() && b.state.hints.size()<=4,"B has its people's hints");
+    step(wait({&a,&b},[&] {
+        for(const auto& h:b.state.hints) if(h.hint.player!=b.state.player && h.location_name.empty()) return false;
+        return true;
+    },10),"B's hints in other worlds are named");
+    for(const auto& h:b.state.hints) b.link->told(h.hint.person);
+    wait({&a,&b},[] { return false; },1);
+    std::cout<<"CHECK HINTS "<<b.state.hints.size()<<std::endl;
+    std::string answer;
+    std::getline(std::cin,answer);
+    step(answer=="hints ok","the server creates the hints B's people tell");
 
     std::cout<<"STOP SERVER"<<std::endl;
     std::string line;

@@ -23,7 +23,9 @@ class ProgressiveCompanions(Toggle):
 
 
 class NPCChecks(Toggle):
-    """Suelo, the villagers of Uzo and Casba, Sopia's leader and Eppi's elder each give an item the first time."""
+    """Suelo, the villagers of Uzo and Casba, Sopia's leader and Eppi's elder each give an item the first time.
+    The four who tell of something also hint where one of your progression items is, in any world, and the
+    hint is added to the room's hints."""
     display_name = "NPC Checks"
 
 

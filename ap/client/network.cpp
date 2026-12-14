@@ -77,4 +77,10 @@ std::vector<std::pair<int,std::string>> Network::players() const {
 std::string Network::item_name(std::int64_t item, int player) const {
     return impl_->client->get_item_name(item,impl_->client->get_player_game(player));
 }
+std::string Network::location_name(std::int64_t location, int player) const {
+    return impl_->client->get_location_name(location,impl_->client->get_player_game(player));
+}
+void Network::create_hints(int player, const std::vector<std::int64_t>& locations) {
+    impl_->client->CreateHints(std::list<std::int64_t>(locations.begin(),locations.end()),player);
+}
 }

@@ -89,6 +89,11 @@ void slot_data(const rando::Catalog& catalog, const std::filesystem::path& sourc
     check(ap::read_slot_data(slot_json(fp,ap::slot_format,R"(, "link_groups": [3, 5])"),catalog,1).link_groups==std::set<int>{3,5},
           "item link groups come from the slot data");
     check(slot.link_groups.empty(),"no link groups without the key");
+    const auto hinted=ap::read_slot_data(slot_json(fp,ap::slot_format,
+        ", \"hints\": [["+std::to_string(ap::base_id+0x2200)+", 2, 77, "+std::to_string(ap::base_id+0x0F)+"], [1, 2], \"x\"]"),catalog,1);
+    check(hinted.hints.size()==1 && hinted.hints[0].person==0x2200 && hinted.hints[0].player==2 && hinted.hints[0].location==77 &&
+          hinted.hints[0].item==ap::base_id+0x0F,"hints come from the slot data; malformed entries are skipped");
+    check(slot.hints.empty() && ap::read_slot_hints("not json").empty(),"no hints without the key");
 }
 
 void placement(const rando::Catalog& catalog, const std::vector<std::uint8_t>& image) {
@@ -157,6 +162,8 @@ void state_file() {
     s.players={{1,"Bob\twith a tab"},{2,"Alis"}};
     s.placed[0x1001]={77,1,"Hookshot"};
     s.goal=true;
+    s.hints={{{0x2200,1,ap::base_id+0x1001,ap::base_id+0x0F},""},{{0x2201,3,99,ap::base_id+0x100},"Bob's\tChest"}};
+    s.told={0x2201};
     const auto back=ap::SlotState::parse(s.text());
     check(back && back->seed_name=="12345" && back->player==2 && back->delivery==ap::Delivery::remote_items,"state header round-trips");
     check(back->found==s.found && back->confirmed==s.confirmed,"found and confirmed round-trip (confirmed elsewhere too)");
@@ -165,6 +172,8 @@ void state_file() {
     check(back->players.at(1)=="Bob with a tab" && back->placed.at(0x1001).name=="Hookshot" && back->placed.at(0x1001).id==77,
           "names round-trip, tabs made spaces");
     check(back->goal && !back->goal_sent,"the goal round-trips");
+    check(back->hints.size()==2 && back->hints[0].hint==s.hints[0].hint && back->hints[1].location_name=="Bob's Chest" &&
+          back->told==s.told,"hints and the people who told them round-trip");
     check(!ap::SlotState::parse("something else\n"),"another file is refused");
     check(ap::SlotState::parse("psmodern-ap-state 1\nfuture\tkey\n").has_value(),"unknown lines are left for later versions");
     Temporary dir;
@@ -298,6 +307,21 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
     r=rg.deliver(rr,s3,false,1);
     check(rr.peek(rando::party::inventory)==0x0B && r.notices[0]=="Received "+catalog.item_name(0x0B),
           "Remote Items: an own person's item comes from the server, with no sender named");
+
+    // Hints: a hint person's telling, and its text for this world and another.
+    const auto& person=first(rando::LocationKind::npc,[](const auto& l) { return l.hint!=0; });
+    g.heard(static_cast<std::uint16_t>(person.hint_message+1000));
+    check(g.take_told().empty(),"another message tells nothing");
+    g.heard(person.hint_message); g.heard(person.hint_message);
+    check(g.take_told()==std::vector<std::uint16_t>{person.id} && g.take_told().empty(),"a telling is handed over once");
+    ap::SlotState hs; hs.player=1; hs.players[2]="Bob";
+    const ap::SlotState::Hint at_home{{person.id,1,ap::base_id+chest.id,ap::base_id+0x0F},""};
+    check(g.hint_text(at_home,hs,false)=="Hint: "+catalog.item_name(0x0F)+" is in "+chest.region_en+".","a hint in this world names the region");
+    check(g.hint_text(at_home,hs,true).rfind("Dica: ",0)==0 && g.hint_text(at_home,hs,true).find(chest.region_pt)!=std::string::npos,
+          "and in Portuguese");
+    const ap::SlotState::Hint other{{person.id,2,1234,ap::base_id+ap::companion_offset},"Bob's Chest"};
+    check(g.hint_text(other,hs,false)=="Hint: Progressive Companion is in Bob's world: Bob's Chest.","a hint in another world names it");
+    check(g.hint_text({other.hint,""},hs,false)=="Hint: Progressive Companion is in Bob's world.","before its name is known");
 }
 
 void screen(const std::filesystem::path& pictures) {

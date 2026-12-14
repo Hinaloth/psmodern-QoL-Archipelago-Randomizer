@@ -32,8 +32,10 @@ def main() -> int:
         archive = os.path.join(out, next(n for n in os.listdir(out) if n.endswith(".zip")))
         port = free_port()
 
+        log_path = os.environ.get("LINK_CHECK_SERVER_LOG") or os.path.join(work, "server.log")
+
         def serve():
-            log = open(os.environ["LINK_CHECK_SERVER_LOG"], "a") if os.environ.get("LINK_CHECK_SERVER_LOG") else subprocess.DEVNULL
+            log = open(log_path, "a")
             server = subprocess.Popen([sys.executable, "-c", BOOT, "MultiServer.py", "--port", str(port), archive],
                                       cwd=archipelago, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
             for _ in range(150):
@@ -57,6 +59,18 @@ def main() -> int:
                     server.terminate()
                     server.wait()
                     check.stdin.write("stopped\n")
+                    check.stdin.flush()
+                elif line.startswith("CHECK HINTS "):
+                    wanted = int(line.split()[2])
+                    seen = 0
+                    for _ in range(50):
+                        with open(log_path, encoding="utf-8", errors="replace") as f:
+                            seen = sum("[Hint]" in entry for entry in f)
+                        if seen >= wanted:
+                            break
+                        time.sleep(0.1)
+                    print(f"  server log: {seen} hint(s)", flush=True)
+                    check.stdin.write("hints ok\n" if seen >= wanted else "hints missing\n")
                     check.stdin.flush()
                 elif line == "START SERVER":
                     server = serve()

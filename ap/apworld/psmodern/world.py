@@ -174,4 +174,27 @@ class PSModernWorld(World):
         slot["link_groups"] = self.link_groups()
         slot["format"] = data.FORMAT
         slot["catalog"] = data.FINGERPRINT
+        if self.options.npc_checks:
+            slot["hints"] = self.hints()
         return slot
+
+    def hints(self) -> list[list[int]]:
+        """What each hint person tells, as the randomizer's hints: where one of this slot's progression
+        items went (in any world), never the person's own location, each item named once.
+        Entries: [person location ID, player, location ID, item ID]."""
+        targets = sorted(
+            (loc for loc in self.multiworld.get_locations()
+             if loc.address is not None and loc.item is not None and loc.item.player == self.player
+             and loc.item.code is not None and loc.item.advancement),
+            key=lambda loc: (loc.player, loc.address))
+        self.random.shuffle(targets)
+        hints = []
+        for person in data.HINT_PEOPLE:
+            person_id = items.BASE_ID + person
+            for target in targets:
+                if target.player == self.player and target.address == person_id:
+                    continue
+                hints.append([person_id, target.player, target.address, target.item.code])
+                targets.remove(target)
+                break
+        return hints

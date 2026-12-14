@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ap/core/game.h"
 #include <algorithm>
+#include <utility>
 
 namespace psmodern::ap {
 using namespace rando;
@@ -156,6 +157,32 @@ std::string Game::item_name(std::int64_t item, bool portuguese) const {
     if(c->money) return std::to_string(c->money)+(portuguese ? " mesetas" : " meseta");
     if(c->xp) return std::to_string(c->xp)+" XP";
     return portuguese ? "Nada" : "Nothing";
+}
+
+void Game::heard(std::uint16_t message) {
+    if(!placement_.settings.npc_checks) return;
+    for(const auto& l:catalog_.locations())
+        if(l.kind==LocationKind::npc && l.hint && l.hint_message==message &&
+           std::find(told_.begin(),told_.end(),l.id)==told_.end()) told_.push_back(l.id);
+}
+
+std::vector<std::uint16_t> Game::take_told() { return std::exchange(told_,{}); }
+
+std::string Game::hint_text(const SlotState::Hint& h, const SlotState& state, bool portuguese) const {
+    const auto what=item_name(h.hint.item,portuguese);
+    std::string where;
+    if(h.hint.player==player_) {
+        const auto id=h.hint.location-base_id;
+        for(const auto& l:catalog_.locations())
+            if(l.id==id) where=portuguese ? l.region_pt : l.region_en;
+        if(where.empty()) where=portuguese ? "algum lugar" : "somewhere";
+        return (portuguese ? "Dica: " : "Hint: ")+what+(portuguese ? " está em " : " is in ")+where+".";
+    }
+    const auto who=state.player_name(h.hint.player);
+    if(h.location_name.empty())
+        return portuguese ? "Dica: "+what+" está no mundo de "+who+"." : "Hint: "+what+" is in "+who+"'s world.";
+    return portuguese ? "Dica: "+what+" está no mundo de "+who+": "+h.location_name+"."
+                      : "Hint: "+what+" is in "+who+"'s world: "+h.location_name+".";
 }
 
 std::optional<std::uint8_t> Game::found_sound(const Ram& ram) const {
