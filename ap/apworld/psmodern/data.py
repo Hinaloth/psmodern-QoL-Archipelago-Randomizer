@@ -3,7 +3,7 @@
 # 42h-44h the first, second and third companion in the party.
 
 FORMAT = 5
-FINGERPRINT = "da67cf9081462402"
+FINGERPRINT = "14f698ad9437ec1f"
 
 PROGRESSION = [0xe, 0xf, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x2b, 0x2c, 0x2d, 0x2f, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x3a, 0x3b, 0x3c, 0x3e, 0x41, 0x42, 0x43, 0x44]
 
@@ -305,7 +305,7 @@ LOCATIONS = [
      [()]),
     (0x2001, "Scion's Second-Hand Shop", "the secret", "gift", 0x33, 0, False, False, False, False, False,
      [()]),
-    (0x2002, "Palma's Spaceport", "Passport office", "gift", 0x34, 0, False, False, False, False, False,
+    (0x2002, "Palma's Spaceport", "Passport office", "gift", 0x34, 0, False, False, False, True, False,
      [(0x33,)]),
     (0x2003, "Paseo", "Myau's trade", "gift", 0x2b, 0, False, False, False, False, False,
      [(0x33, 0x34, 0x38)]),

@@ -26,6 +26,8 @@ Enhanced ones). Story gifts and buried items only hold your own items.
   passageway, and Maharu Cave off until you have the Land Rover. The Land
   Rover is never placed there, but what its own location needs may be, so
   visit Paseo and Maharu Cave before taking the ship if you can.
+- **Palma's Passport office** sells nothing once Luveno's ship is yours, so
+  it only ever holds filler: you lose nothing you need by skipping it.
 - **Myau's TRAP**, which removes a pit, is her second field spell, learned at
   level 15. Four chests lie behind pits: Baya Malay floor 7 (17h), Fort
   Guaron floor 1 (99h) and Corona Tower floor 2 (45h and 4Bh). The logic only
