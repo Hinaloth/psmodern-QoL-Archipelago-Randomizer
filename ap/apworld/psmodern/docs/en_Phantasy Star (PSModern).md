@@ -51,6 +51,13 @@ Enhanced ones). Story gifts and buried items only hold your own items.
   salmon), your own items and other players' alike, in the notes and, with
   the Enhanced windows, in the game's messages and shop rows. The Classic
   windows do not support coloring item names.
+- **Uncoloured shop rows are not checks.** Only a shop row that is a location
+  is coloured. Flash is never shuffled: every shop that sells it keeps it, so
+  light is always on sale for the dungeons. The secret at Scion's
+  Second-Hand Shop is a gift, not a shop row. Both stay in the normal text
+  colour because there is nothing to check there. A row that is a check can
+  also show plain until the server has sent its importance; the client asks
+  for it at every connection, so this clears once you are connected.
 
 ## Playing offline and reconnecting
 

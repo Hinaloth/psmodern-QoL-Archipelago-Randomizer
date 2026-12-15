@@ -122,7 +122,11 @@ an item (what a chest, a fight, a person or a shop gives) and in every shop
 row that is a check. The Classic windows do **not** colour item names: their
 text is the cartridge's own tiles, left untouched. The flags are kept in
 `state.txt` with the scouted locations and the received items; a name whose
-flags the server has not sent (yet) keeps the window's own colour.
+flags the server has not sent (yet) keeps the window's own colour. A shop row
+that is not a location stays plain too: Flash is never shuffled (light stays
+on sale wherever it was) and the secret at Scion's Second-Hand Shop is a gift,
+so neither has flags. Every connection scouts all of the slot's locations,
+checked ones included, so a check's colour returns at the next connection.
 
 ## Item delivery
 
