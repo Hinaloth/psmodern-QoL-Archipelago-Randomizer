@@ -37,6 +37,7 @@ public:
     void frame(bool portuguese, std::vector<std::string>& notes) override;
     rando::Session::Result service(rando::Ram& ram, bool portuguese, std::uint64_t frame) override;
     bool adding(rando::Ram& ram, std::uint16_t back, std::uint8_t item) override;
+    bool give_anyway(rando::Ram& ram, std::uint16_t back, std::uint8_t item) override;
     std::optional<std::string> shop_choice(std::optional<std::uint32_t> row, std::uint8_t item) override;
     const app::retro::StandInNames* stand_in(const rando::Ram& ram, bool portuguese) override;
     void ending() override;

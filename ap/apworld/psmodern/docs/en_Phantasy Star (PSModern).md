@@ -18,10 +18,14 @@ Enhanced ones). Story gifts and buried items only hold your own items.
 
 ## Tips
 
-- **Naula Cave's cake seller** takes your money before it checks whether you
-  already carry the item it sells. If you do, the money is gone and you get
-  nothing, so the location is not checked. Use, sell or drop that item first.
-  This is the original game's behaviour.
+- **Gifts and buried items you already carry.** Most story gifts, the
+  dungeon sellers and both buried spots first check whether you already carry
+  the item they hold, and in the original game give nothing if you do. The
+  first time you find such a spot, the game gives you the item anyway (a
+  filler you already have, a second Laconian Pot), so the location is
+  checked. After that the spot behaves as in the original: it gives the item
+  again only if you no longer carry one, and Naula's cake seller, the gas
+  shield seller and the Passport office still take the money first.
 - **Luveno's ship before the Land Rover** cuts Paseo, its shops and palace
   passageway, and Maharu Cave off until you have the Land Rover, or the
   Hovercraft, which gets there by water. The Land Rover is never placed

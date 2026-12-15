@@ -106,6 +106,8 @@ void Game::shop_choice(std::optional<std::uint32_t> row, std::uint8_t item) {
 Game::Add Game::adding(std::uint16_t back, std::uint8_t item, const SlotState& state, const Ram& ram) {
     Add add;
     add.skip=item==0;
+    // A carry check speaks only for the add right after it.
+    const auto asked=std::exchange(asked_,std::nullopt);
     // The slot's own content behind a stand-in, given by the client (Local Items).
     const auto take_up=[&](std::uint16_t location) {
         add.skip=true;
@@ -117,9 +119,7 @@ Game::Add Game::adding(std::uint16_t back, std::uint8_t item, const SlotState& s
             if(const auto at=pending_object(ram);at && stand_in_at(*at)) take_up(*at);
         return add;
     }
-    const auto unfound=[&](std::uint16_t id) {
-        return !state.found.count(id) && std::find(events_.begin(),events_.end(),id)==events_.end();
-    };
+    const auto unfound=[&](std::uint16_t id) { return this->unfound(id,state); };
     if(back==shop_return) {
         if(shop_row_ && unfound(*shop_row_)) { add.location=*shop_row_; events_.push_back(*shop_row_); }
         if(shop_row_ && item==stand_in_item && stand_in_at(*shop_row_)) take_up(*shop_row_);
@@ -128,6 +128,12 @@ Game::Add Game::adding(std::uint16_t back, std::uint8_t item, const SlotState& s
     }
     const auto kind=back==buried_return ? LocationKind::search : LocationKind::gift;
     const auto& locations=catalog_.locations();
+    if(asked)
+        if(const auto i=index_of(*asked);i && locations[*i].kind==kind && placement_.contents[*i].item==item && unfound(*asked)) {
+            add.location=*asked;
+            events_.push_back(*asked);
+            return add;
+        }
     for(std::size_t i=0;i<locations.size();++i) {
         const auto& l=locations[i];
         if(l.kind!=kind || !placement_.shuffled[i] || placement_.contents[i].item!=item || !unfound(l.id)) continue;
@@ -136,6 +142,23 @@ Game::Add Game::adding(std::uint16_t back, std::uint8_t item, const SlotState& s
         break;
     }
     return add;
+}
+
+bool Game::unfound(std::uint16_t location, const SlotState& state) const {
+    return !state.found.count(location) && std::find(events_.begin(),events_.end(),location)==events_.end();
+}
+
+bool Game::carry_check(std::uint16_t back, std::uint8_t item, const SlotState& state, const Ram& ram) {
+    const auto& locations=catalog_.locations();
+    for(std::size_t i=0;i<locations.size();++i) {
+        const auto& l=locations[i];
+        if(!placement_.shuffled[i] || placement_.contents[i].item!=item) continue;
+        if(std::find(l.carry_checks.begin(),l.carry_checks.end(),back)==l.carry_checks.end()) continue;
+        if(l.kind==LocationKind::search && ram.peek(rando::party::area)!=l.area) continue;
+        asked_=l.id;
+        return unfound(l.id,state) && rando::party::carries(ram,item);
+    }
+    return false;
 }
 
 std::vector<std::uint16_t> Game::found(const Ram& ram, const SlotState& state) {

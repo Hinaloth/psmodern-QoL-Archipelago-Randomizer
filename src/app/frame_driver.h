@@ -92,6 +92,10 @@ public:
     // 00:279F is about to add `item` for the code returning to `back`. True:
     // the add is skipped (the driver returns to `back`).
     virtual bool adding(rando::Ram& ram,std::uint16_t back,std::uint8_t item)=0;
+    // 00:282E asks whether the party carries `item` for the code returning to
+    // `back` (a gift or buried item asks before giving). True: the game hears
+    // "not carried" and gives the item.
+    virtual bool give_anyway(rando::Ram& ram,std::uint16_t back,std::uint8_t item)=0;
     // 00:2BE6 with a sale chosen: the row's item byte (its image offset when
     // the row is in the cartridge) and the item. A note refuses the sale (the
     // list is left, no money taken).

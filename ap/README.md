@@ -106,9 +106,12 @@ for another player's item (the note names it).
 Story gifts and buried items hold only the slot's own items (or those of an
 item link group it is in, which count as its own: given in place, the
 server's copy counted as given): the client finds them by the item they add,
-so a shared stand-in could not tell them apart. With Remote Items they keep
-that item in place, and the server's copy is counted without being given
-twice.
+after the gift's own check whether the party carries it (00:282E) has named
+the spot, so a shared stand-in could not tell them apart. With Remote Items
+they keep that item in place, and the server's copy is counted without being
+given twice. Until a spot is sent, that check hears "not carried", so an item
+the party already carries is given there once (and its location sent); after
+that the spot asks as in the cartridge.
 
 ## Item delivery
 

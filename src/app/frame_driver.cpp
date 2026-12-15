@@ -809,14 +809,18 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
         }
         // A gift or buried item asks 00:282E whether the party carries its item
         // before giving it. Where the spot is already done for good (the flute's
-        // spot marked searched, Laerma's torch taken), the seed answers "not carried" so
-        // the item comes anyway: the routine returns at once with Z clear and
-        // HL, B as its search leaves them.
+        // spot marked searched, Laerma's torch taken), the seed answers "not
+        // carried" so the item comes anyway, and so may the seed layer (an
+        // Archipelago location not yet sent): the routine returns at once with
+        // Z clear and HL, B as its search leaves them.
         if (rando_ && pc==rando::party::carry_check && mapping==Memory::Mapping{Memory::Kind::rom,0} && !machine_->depth() &&
             !rando_call_ && !menu_active_) {
             const auto back=static_cast<std::uint16_t>(machine_->peek(sp)|(machine_->peek(static_cast<std::uint16_t>(sp+1))<<8));
-            const MachineRam ram(*machine_);
-            if (rando_->give_anyway(ram,back,cpu.af.uint8_values.at_1)) {
+            MachineRam ram(*machine_);
+            const auto item=cpu.af.uint8_values.at_1;
+            // The layer hears every check (it learns which gift is asking).
+            const bool layer=layer_ && layer_->give_anyway(ram,back,item);
+            if (rando_->give_anyway(ram,back,item) || layer) {
                 top_level("randomizer gives anyway");
                 cpu.af.uint8_values.at_0=static_cast<std::uint8_t>(cpu.af.uint8_values.at_0&~0x40);
                 cpu.hl.uint16_value=static_cast<std::uint16_t>(rando::party::inventory+rando::party::inventory_slots);

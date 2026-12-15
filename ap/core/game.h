@@ -10,10 +10,10 @@
 //   randomizer's session reads it;
 // - story gifts and buried items: the game adds their item with 00:279F (a
 //   buried item returning to 00:28C2, a gift from anywhere but a chest or a
-//   shop list); the location is the slot's unfound gift (or buried item)
-//   holding that item. These locations only ever hold this slot's own items
-//   (the apworld's rule), so the item names the location; when two hold the
-//   same item, either is right to send first.
+//   shop list); the location is the one whose carry check (00:282E) last
+//   asked for that item (carry_check()), else the slot's unfound gift (or
+//   buried item) holding that item. These locations only ever hold this
+//   slot's own items (the apworld's rule).
 // - shop slots: the row chosen at 00:2BE6 (its image offset), confirmed when
 //   the shop list adds the item (00:279F returning to 00:2C22). Shop slots
 //   also hold only this slot's own items.
@@ -57,6 +57,13 @@ public:
     // content for the next wait.
     struct Add { std::optional<std::uint16_t> location; bool skip=false; };
     Add adding(std::uint16_t back, std::uint8_t item, const SlotState& state, const rando::Ram& ram);
+    // 00:282E asks whether the party carries `item`, returning to `back`. At a
+    // gift's or buried item's carry check (Location::carry_checks) for the
+    // item placed there, the location is remembered for adding(); true while
+    // it is not yet found and the party carries the item: the game is to give
+    // it anyway, so the location is sent (a filler carried already, a second
+    // Laconian Pot). Found, the spot asks as in the cartridge.
+    bool carry_check(std::uint16_t back, std::uint8_t item, const SlotState& state, const rando::Ram& ram);
     // 00:2BE6: the chosen shop row's item byte, as an image offset when the
     // row is in the cartridge.
     void shop_choice(std::optional<std::uint32_t> row, std::uint8_t item);
@@ -122,6 +129,8 @@ private:
     std::vector<Flagged> flagged_;                   // chests, fights, people and joins of the slot
     std::vector<std::uint16_t> events_;              // gifts, buried items and shop slots found by adding()
     std::optional<std::uint16_t> shop_row_;          // the shop slot chosen at 00:2BE6
+    std::optional<std::uint16_t> asked_;             // the gift or buried item whose carry check asked last
+    bool unfound(std::uint16_t location, const SlotState& state) const;
     std::vector<std::uint16_t> told_;                // hint people heard since take_told()
     std::vector<std::int64_t> local_;                // the slot's own contents of stand-ins taken up, to give
     unsigned shop_tables_=0;                         // 00:38F9's operand: the shop lists in bank 3

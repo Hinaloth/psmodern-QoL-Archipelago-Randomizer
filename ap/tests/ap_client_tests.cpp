@@ -255,6 +255,46 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
     state.found.insert(found.begin(),found.end());
     check(!g.adding(0x4910,0x2E,state,ram).location,"a gift found once is not found again");
 
+    {
+        // A gift's or buried item's carry check (00:282E) names the location
+        // for the add that follows, and, while it is not yet sent, a carried
+        // item is given anyway (a filler carried already, a second Laconian Pot).
+        const auto named=[&](const char* name) -> const rando::Location& {
+            return first(rando::LocationKind::gift,[&](const auto& l) { return l.name==name; });
+        };
+        const auto& cake=named("Cake seller");
+        const auto& hapsby=named("Hapsby");
+        const auto& hovercraft=named("Hovercraft");
+        const auto& flute=first(rando::LocationKind::search,[](const auto& l) { return l.name=="Buried flute"; });
+        const auto& shield=first(rando::LocationKind::search,[](const auto& l) { return l.name=="Buried shield"; });
+        std::map<std::uint16_t,ap::Scouted> twins{{cake.id,own(0x25)},{hapsby.id,own(0x25)},{hovercraft.id,own(0x38)},
+                                                  {flute.id,own(0x25)},{shield.id,own(0x25)}};
+        ap::Game t(catalog,ap::build_placement(catalog,slot,twins,1),ap::Delivery::local_items,1,image);
+        ap::SlotState ts; ts.player=1;
+        FakeRam bag(image);
+        bag.poke(rando::party::inventory,0x25);
+        bag.poke(rando::party::inventory_count,1);
+        check(t.carry_check(hapsby.carry_checks.front(),0x25,ts,bag),"a carried filler at an unsent gift is given anyway");
+        check(t.adding(0x1234,0x25,ts,bag).location==hapsby.id,"and the add is that gift's, not the first gift holding the item");
+        ts.found.insert(hapsby.id);
+        check(!t.carry_check(hapsby.carry_checks.front(),0x25,ts,bag),"sent: the spot asks as the cartridge does");
+        bag.poke(rando::party::inventory,0);
+        check(!t.carry_check(cake.carry_checks.front(),0x25,ts,bag),"not carried: the game gives it itself");
+        check(t.adding(0x1234,0x25,ts,bag).location==cake.id,"the cake seller's add");
+        check(!t.carry_check(hovercraft.carry_checks.front()-10,0x25,ts,bag),"another check of the same gift (the Hovercraft's need of Hapsby) is not its own");
+        bag.poke(rando::party::inventory,0x38);
+        check(t.carry_check(hovercraft.carry_checks.front(),0x38,ts,bag),"a second Laconian Pot is given while the first is carried");
+        check(t.adding(0x1234,0x38,ts,bag).location==hovercraft.id,"the Hovercraft spot's add");
+        bag.poke(rando::party::area,1);
+        bag.poke(rando::party::inventory,0x25);
+        check(t.carry_check(0x28B7,0x25,ts,bag),"the buried shield's spot, by its location number");
+        check(!t.adding(0x2948,0x30,ts,bag).location && t.adding(0x28c2,0x25,ts,bag).location==flute.id,
+              "a check speaks only for the add right after it (a chest's came between)");
+        check(t.carry_check(0x28B7,0x25,ts,bag),"the shield's spot asks again");
+        check(t.adding(0x28c2,0x25,ts,bag).location==shield.id,"the shield's search, not the flute's");
+        check(!t.carry_check(0x28B7,0x24,ts,bag) && !t.adding(0x1234,0x24,ts,bag).location,"an item placed nowhere there asks as always");
+    }
+
     // Delivery: one received item per wait, counted in the save's tail.
     state.players[2]="Bob";
     state.received={{ap::base_id+0x02,2,ap::base_id+0x1234},{ap::base_id+0x10000+300,0,-2},
