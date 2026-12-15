@@ -80,6 +80,11 @@ std::string Network::item_name(std::int64_t item, int player) const {
 std::string Network::location_name(std::int64_t location, int player) const {
     return impl_->client->get_location_name(location,impl_->client->get_player_game(player));
 }
+void Network::set_place(const std::string& place) {
+    const auto& c=*impl_->client;
+    const auto key="psmodern_place_"+std::to_string(c.get_team_number())+"_"+std::to_string(c.get_player_number());
+    impl_->client->Set(key,"",false,{{"replace",place}});
+}
 void Network::create_hints(int player, const std::vector<std::int64_t>& locations) {
     impl_->client->CreateHints(std::list<std::int64_t>(locations.begin(),locations.end()),player);
 }

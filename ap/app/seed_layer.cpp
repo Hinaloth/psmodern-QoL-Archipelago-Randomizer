@@ -180,6 +180,7 @@ rando::Session::Result ArchipelagoLayer::service(rando::Ram& ram, bool portugues
 }
 
 rando::Session::Result ArchipelagoLayer::serve(rando::Ram& ram, bool portuguese, std::uint64_t frame) {
+    link_.place(Game::place_of(ram));
     rando::Session::Result result;
     const auto found=game_.found(ram,state_);
     if(!found.empty()) {

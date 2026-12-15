@@ -328,6 +328,17 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
     g.deliver(ram,state,false,7);
     check(ap::Game::given(ram)==1,"an older save is given the items after its count");
 
+    // Where the party is, for trackers.
+    {
+        FakeRam where(image);
+        where.poke(0xC202,0x0B); where.poke(0xC30D,16);
+        check(ap::Game::place_of(where)=="dungeon:16","a dungeon floor");
+        where.poke(0xC202,0x09); where.poke(0xC308,1); where.poke(0xC309,12);
+        check(ap::Game::place_of(where)=="map:1:12","a map: its area and location");
+        where.poke(0xC202,0x0D);
+        check(ap::Game::place_of(where).empty(),"elsewhere (a battle, a scene): nothing new");
+    }
+
     // Tones: the server's flags colour an item's name in the notes (the
     // host font's markers, the same as retro::toned()).
     check(ap::tone_of(1)==ap::Tone::progression && ap::tone_of(3)==ap::Tone::progression && ap::tone_of(2)==ap::Tone::useful &&

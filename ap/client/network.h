@@ -57,6 +57,9 @@ public:
     std::string location_name(std::int64_t location, int player) const;
     // Hints on the server for these locations of `player` (CreateHints).
     void create_hints(int player, const std::vector<std::int64_t>& locations);
+    // Where the player is, for trackers: the data storage key
+    // "psmodern_place_<team>_<slot>" is set to `place` (ap/core/game.h, place_of()).
+    void set_place(const std::string& place);
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;

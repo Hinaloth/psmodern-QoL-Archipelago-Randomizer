@@ -114,6 +114,8 @@ void Link::connected(bool pt, std::vector<std::string>& notes) {
     state_.seed_name=seed;
     state_.player=network_->player();
     online_=true;
+    place_sent_.clear();
+    if(!place_.empty()) { network_->set_place(place_); place_sent_=place_; }
     failures_=0;
     notes.push_back(ever_online_ ? (pt ? "Reconectado ao Archipelago" : "Reconnected to Archipelago")
                                  : (pt ? "Conectado ao Archipelago" : "Connected to Archipelago"));
@@ -155,6 +157,12 @@ void Link::send_hints() {
     std::map<int,std::vector<std::int64_t>> by_player;
     for(const auto& h:state_.hints) if(state_.told.count(h.hint.person)) by_player[h.hint.player].push_back(h.hint.location);
     for(const auto& [player,locations]:by_player) network_->create_hints(player,locations);
+}
+
+void Link::place(const std::string& where) {
+    if(where.empty()) return;
+    place_=where;
+    if(online_ && network_ && place_!=place_sent_) { network_->set_place(place_); place_sent_=place_; }
 }
 
 void Link::send() {

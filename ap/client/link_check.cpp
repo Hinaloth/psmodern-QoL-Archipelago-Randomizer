@@ -14,6 +14,8 @@
 // 2b. B (with NPC checks) has its people's hints from the slot data, those
 //    in A's world named; B's people tell them, and the server creates them
 //    ("CHECK HINTS n": the tool answers whether its log shows them).
+// 2c. A says where it is: the server's data storage holds it ("CHECK PLACE
+//    <team> <slot> <place>": the tool reads the key back and answers).
 // 4. A is closed and opened again from its folder (a restart) while the
 //    server is down, then the server comes back ("START SERVER"): A
 //    reconnects, sends the location found offline, and the server confirms it.
@@ -115,6 +117,12 @@ int main(int argc, char** argv) {
     std::string answer;
     std::getline(std::cin,answer);
     step(answer=="hints ok","the server creates the hints B's people tell");
+
+    a.link->place("dungeon:16");
+    wait({&a,&b},[] { return false; },1);
+    std::cout<<"CHECK PLACE 0 "<<a.state.player<<" dungeon:16"<<std::endl;
+    std::getline(std::cin,answer);
+    step(answer=="place ok","the server's data storage holds where A is");
 
     std::cout<<"STOP SERVER"<<std::endl;
     std::string line;

@@ -134,6 +134,15 @@ on sale wherever it was) and the secret at Scion's Second-Hand Shop is a gift,
 so neither has flags. Every connection scouts all of the slot's locations,
 checked ones included, so a check's colour returns at the next connection.
 
+**Where the player is.** For trackers, the client keeps the server's data
+storage key `psmodern_place_<team>_<slot>` set to where the party is:
+`dungeon:<floor>` (the floor number at `$C30D`) while in a dungeon, or
+`map:<area>:<location>` (`$C308`, `$C309`) on a world map, in a town or on a
+road. Areas 0, 1 and 2 are Palma, Motavia and Dezoris; 4 to 10 are the towns'
+areas. A battle, a scene or a menu leaves the last place. It is written when
+it changes and again after each connection; a tracker subscribes with
+SetNotify.
+
 ## Item delivery
 
 The **Item Delivery** option decides where the slot's own items come from.

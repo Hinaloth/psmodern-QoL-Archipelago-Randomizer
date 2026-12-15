@@ -18,6 +18,29 @@ import time
 from client_check import BOOT, free_port, yaml_text
 
 
+def read_key(port: int, key: str):
+    """Reads a data storage key as a tracker would (Get, then Retrieved)."""
+    import asyncio, json, uuid
+    import websockets
+
+    async def run():
+        async with websockets.connect(f"ws://localhost:{port}") as ws:
+            await ws.recv()                                   # RoomInfo
+            await ws.send(json.dumps([{"cmd": "Connect", "game": "", "name": "Alis2", "password": None,
+                                       "uuid": str(uuid.uuid4()), "items_handling": 0, "tags": ["Tracker", "TextOnly"],
+                                       "version": {"major": 0, "minor": 6, "build": 0, "class": "Version"},
+                                       "slot_data": False}]))
+            while True:
+                for packet in json.loads(await ws.recv()):
+                    if packet["cmd"] == "Connected":
+                        await ws.send(json.dumps([{"cmd": "Get", "keys": [key]}]))
+                    elif packet["cmd"] == "Retrieved":
+                        return packet["keys"].get(key)
+                    elif packet["cmd"] == "ConnectionRefused":
+                        return None
+    return asyncio.run(asyncio.wait_for(run(), 10))
+
+
 def main() -> int:
     archipelago, tool, rom = sys.argv[1:4]
     with tempfile.TemporaryDirectory() as work:
@@ -71,6 +94,12 @@ def main() -> int:
                         time.sleep(0.1)
                     print(f"  server log: {seen} hint(s)", flush=True)
                     check.stdin.write("hints ok\n" if seen >= wanted else "hints missing\n")
+                    check.stdin.flush()
+                elif line.startswith("CHECK PLACE "):
+                    _, _, team, slot, place = line.split()
+                    held = read_key(port, f"psmodern_place_{team}_{slot}")
+                    print(f"  data storage: {held!r}", flush=True)
+                    check.stdin.write("place ok\n" if held == place else "place missing\n")
                     check.stdin.flush()
                 elif line == "START SERVER":
                     server = serve()

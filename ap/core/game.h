@@ -70,6 +70,13 @@ public:
     // A state from before SlotState::taken was kept: the found stand-ins with
     // own content, by location, so a save that never got them is given them.
     void list_taken(SlotState& state) const;
+    // Where the party is, for trackers: "dungeon:<floor>" (the floor number at
+    // $C30D) while walking or loading a dungeon floor (mode 0Ah/0Bh at $C202),
+    // "map:<area>:<location>" ($C308, $C309) on a map, in a town or on a road
+    // (modes 08h, 09h, 0Eh, 0Fh); empty anywhere else (a battle, a scene, a
+    // menu), where the last place stands. Areas: 0 Palma, 1 Motavia, 2
+    // Dezoris; 4 to 10 the towns' areas (00:0DC1).
+    static std::string place_of(const rando::Ram& ram);
     // The tone an item's name is shown in (slot.h): for what a location holds,
     // its scouted flags; for an item of this game, the flags it arrived with
     // or those of the slot's own locations holding it. Tone::none when the

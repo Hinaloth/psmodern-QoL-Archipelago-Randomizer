@@ -60,6 +60,9 @@ public:
     // A hint person told their hint: it is created on the server (now, or at
     // the next connection).
     void told(std::uint16_t person);
+    // Where the player is (ap/core/game.h, place_of()): sent to the server's
+    // data storage when it changes, and again after each connection.
+    void place(const std::string& where);
     bool online() const { return online_; }
     bool stopped() const { return stopped_; }
 private:
@@ -78,6 +81,7 @@ private:
     unsigned failures_=0;
     Clock::time_point attempt_at_{}, attempt_started_{};
     std::string slot_data_;             // the slot data of the last connection
+    std::string place_, place_sent_;    // where the player is; what the server last heard
     std::string refusal_;               // set by a handler; acted on after the poll
     bool other_room_=false, lost_=false, just_connected_=false;
     unsigned errors_=0;                 // socket errors in this attempt
