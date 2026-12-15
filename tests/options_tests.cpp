@@ -2,6 +2,7 @@
 #include "oracle/native_machine.h"
 #include "app/frame_driver.h"
 #include "app/options_menu.h"
+#include "app/dark_falz.h"
 #include "rom/sha256.h"
 #include "rom/sha1.h"
 #include "temporary_cleanup.h"
@@ -465,7 +466,7 @@ void quality_settings() {
   refuses([&]{parse_settings("psmodern-options 10\ncommitted "+a+" 100 100 1 2 0 0 0 0\npending -\nbackup -\n");});
   refuses([&]{parse_settings("psmodern-options 10\ncommitted "+a+" 100 100 1 2 0 0 0 0 2\npending -\nbackup -\n");});
   refuses([&]{parse_settings("psmodern-options 9\ncommitted "+a+" 100 100 1 2 0 0 0 0 1\npending -\nbackup -\n");});
-  refuses([&]{parse_settings("psmodern-options 12\ncommitted "+a+" 100 100 1 2 0 0 0 0 1 0\npending -\nbackup -\n");});
+  refuses([&]{parse_settings("psmodern-options 13\ncommitted "+a+" 100 100 1 2 0 0 0 0 1 0 100\npending -\nbackup -\n");});
  }
  // Format 11: the pitfalls switch after fake walls, written only when a record has it on.
  {
@@ -478,6 +479,18 @@ void quality_settings() {
   check(!write_settings(eleven).starts_with("psmodern-options 11\n"),"without Pitfalls an older format returns");
   refuses([&]{parse_settings("psmodern-options 11\ncommitted "+a+" 100 100 1 2 0 0 0 0 0\npending -\nbackup -\n");});
   refuses([&]{parse_settings("psmodern-options 11\ncommitted "+a+" 100 100 1 2 0 0 0 0 0 2\npending -\nbackup -\n");});
+ }
+ // Format 12: the Dark Falz percentage after pitfalls, written only when a record is below 100.
+ {
+  SettingsImage twelve{{a,{},true,fill},SettingsRecord{b,{25,400},false,on},{}};
+  twelve.pending->dark_falz=50;
+  const auto text=write_settings(twelve);
+  check(text.starts_with("psmodern-options 12\ncommitted "+a+" 100 100 1 2 0 0 0 0 0 0 100\npending "+b+" 25 400 0 1 0 0 0 0 0 0 50\n") &&
+        parse_settings(text)==twelve,"Dark Falz writes format 12");
+  twelve.pending->dark_falz=100;
+  check(!write_settings(twelve).starts_with("psmodern-options 12\n"),"at 100% an older format returns");
+  refuses([&]{parse_settings("psmodern-options 12\ncommitted "+a+" 100 100 1 2 0 0 0 0 0 0\npending -\nbackup -\n");});
+  refuses([&]{parse_settings("psmodern-options 12\ncommitted "+a+" 100 100 1 2 0 0 0 0 0 0 60\npending -\nbackup -\n");});
  }
  // Format 9: the menu cursor and hover button switches after door keys, written only when a record has one on.
  {
@@ -529,6 +542,11 @@ void quality_settings() {
   store.load_preferences(store.load());check(store.pitfalls_preference(),"Pitfalls read back");
   store.request_pitfalls(false);check(!store.choose({0,200},true,initial) && !store.pitfalls_preference() &&
                                       read(sidecar).rfind("psmodern-options 11\n",0)!=0,"Pitfalls off returns to an older format");
+  store.request_dark_falz(25);check(store.dark_falz_preference()==100,"a requested Dark Falz share waits for choose");
+  check(!store.choose({0,200},true,initial) && store.dark_falz_preference()==25 && read(sidecar).rfind("psmodern-options 12\n",0)==0,"Dark Falz applied, format 12");
+  store.load_preferences(store.load());check(store.dark_falz_preference()==25,"Dark Falz read back");
+  store.request_dark_falz(100);check(!store.choose({0,200},true,initial) && store.dark_falz_preference()==100 &&
+                                     read(sidecar).rfind("psmodern-options 12\n",0)!=0,"Dark Falz at 100% returns to an older format");
   store.request_remember_cursor(true);store.request_hover_button(true);
   check(!store.remember_cursor_preference() && !store.hover_button_preference(),"requested Menu cursor and Hover button wait for choose");
   check(!store.choose({0,200},true,initial) && store.remember_cursor_preference() && store.hover_button_preference() &&
@@ -564,10 +582,41 @@ void quality_of_life() {
  check(rig.menu.draft().door_keys && rig.menu.draft().remember_cursor && rig.menu.draft().hover_button && rig.menu.draft().fake_walls &&
        rig.menu.shared_changed(),"the four switches are staged");
  rig.tap({.down=true});rig.tap({.right=true});check(rig.menu.draft().pitfalls,"Pitfalls is the fifth");
+ rig.tap({.down=true});check(rig.menu.draft().dark_falz==100,"Dark Falz starts at the cartridge's 100%");
+ rig.tap({.right=true});rig.tap({.right=true});check(rig.menu.draft().dark_falz==50,"Dark Falz: 75%, then 50%");
+ rig.tap({.right=true});rig.tap({.right=true});check(rig.menu.draft().dark_falz==100,"after 25% it wraps to 100%");
+ rig.tap({.left=true});check(rig.menu.draft().dark_falz==25,"left goes back to 25%");
  rig.tap({.down=true});
  check(rig.tap({.accept=true})==MenuAction::apply,"Quality of life has its Save");
  rig.menu.shared_saved();
  check(!rig.menu.shared_changed(),"saved with the shared settings");
+}
+// Dark Falz at a share of his strength: his records, once his scene's setup
+// has written them, and no other enemy's.
+struct RecordRam:rando::Ram {
+ std::array<std::uint8_t,0x10000> bytes{};
+ std::uint8_t peek(std::uint16_t at) const override { return bytes[at]; }
+ void poke(std::uint16_t at,std::uint8_t value) override { bytes[at]=value; }
+};
+void dark_falz() {
+ check(next_dark_falz(100,true)==75 && next_dark_falz(25,true)==100 && next_dark_falz(100,false)==25 && next_dark_falz(60,true)==100,
+       "the Dark Falz choices cycle 100, 75, 50, 25");
+ RecordRam ram;
+ const auto record=[&](unsigned n,std::uint8_t hp,std::uint8_t attack,std::uint8_t defense) {
+  const unsigned at=enemy_records+16*n;
+  ram.bytes[at]=1;ram.bytes[at+1]=hp;ram.bytes[at+6]=hp;ram.bytes[at+8]=attack;ram.bytes[at+9]=defense;
+ };
+ record(0,255,255,150);
+ ram.bytes[enemy_kind]=0x48;
+ check(!weaken_dark_falz(ram,50) && ram.bytes[enemy_records+1]==255,"another enemy is left as it is");
+ ram.bytes[enemy_kind]=dark_falz_kind;
+ check(!weaken_dark_falz(ram,100) && ram.bytes[enemy_records+8]==255,"at 100% nothing changes");
+ check(weaken_dark_falz(ram,50),"Dark Falz at 50%");
+ check(ram.bytes[enemy_records+1]==127 && ram.bytes[enemy_records+6]==127 && ram.bytes[enemy_records+8]==127 &&
+       ram.bytes[enemy_records+9]==150,"HP, maximum HP and attack halved, rounded down; defense kept");
+ check(ram.bytes[enemy_records+16]==0 && ram.bytes[enemy_records+17]==0,"an empty record stays empty");
+ record(0,3,2,1);
+ check(weaken_dark_falz(ram,25) && ram.bytes[enemy_records+1]==1 && ram.bytes[enemy_records+8]==1,"never below 1");
 }
 void sound_row() {
  MenuRig rig;
@@ -613,6 +662,8 @@ void options_frames(const std::filesystem::path& output) {
   quality.tap({.accept=true});quality.tap({.down=true});quality.tap({.down=true});render(quality,"quality-of-life");
   quality.tap({.down=true});render(quality,"fake-walls");
   quality.tap({.down=true});render(quality,"pitfalls");
+  MenuRig falz({.door_keys=true,.hover_button=true,.dark_falz=50});falz.tap({.down=true});falz.tap({.down=true});falz.tap({.down=true});
+  falz.tap({.accept=true});for(int n=0;n<5;++n)falz.tap({.down=true});render(falz,"dark-falz");
   MenuRig revealed({.automap=true,.revealed_map=true});revealed.gameplay();revealed.tap({.down=true});revealed.tap({.down=true});
   render(revealed,"gameplay-revealed");
  }
@@ -683,6 +734,6 @@ int main(int argc,char**argv){
     try{
  if(argc==4 && std::string_view(argv[1])=="--crash-worker")return crash_worker(argv[2],argv[3]);
  if(argc>1){if(!std::filesystem::is_regular_file(argv[1]))return 77;scaffold.emplace(oracle::Scaffold::originals);rom(argv[1],argc>2?argv[2]:nullptr);}
- else{scaffold.emplace(oracle::Scaffold::authored);codec();interface_codec();interface_persistence();settings_durability();persistence();widescreen_rotation();failures();driver();widescreen_driver();encounter_choices();navigation();quality_of_life();quality_settings();sound_row();}
+ else{scaffold.emplace(oracle::Scaffold::authored);codec();interface_codec();interface_persistence();settings_durability();persistence();widescreen_rotation();failures();driver();widescreen_driver();encounter_choices();navigation();quality_of_life();quality_settings();dark_falz();sound_row();}
  std::cout<<"Options tests passed.\n";return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

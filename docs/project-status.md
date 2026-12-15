@@ -144,6 +144,9 @@ on both cartridges in the tests, one route each, without a stop.
 - **Pitfalls (an Options switch).** The automap draws a pitfall it shows
   (seen, or any of the dungeon's with Revealed) as a pit before the party
   falls through it, instead of floor.
+- **Dark Falz (an Options setting).** At 75, 50 or 25 percent, Dark Falz's HP,
+  maximum HP and attack are scaled once his scene's enemy setup returns
+  (`01:5649`), before the fight starts; at 100 nothing runs.
 - **Options (off by default):** two flags after the ROM path, each a percentage
   of the original (100 is the original game): `--encounter-rate` 0, 25, 50, 100
   or 200 (how often random fights start, on the map and in dungeons; story and

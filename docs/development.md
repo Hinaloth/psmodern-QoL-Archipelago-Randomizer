@@ -340,6 +340,8 @@ Format 10 is format 9 with a Fake walls token (`0` or `1`) after Hover button;
 it is written only when a retained record has the Fake walls switch on.
 Format 11 is format 10 with a Pitfalls token (`0` or `1`) after Fake walls;
 it is written only when a retained record has the Pitfalls switch on.
+Format 12 is format 11 with a Dark Falz token (`100`, `75`, `50` or `25`)
+after Pitfalls; it is written only when a retained record is below 100.
 Format 7 is format 6 with `2` allowed in the automap field (REVEALED); it is
 written only when a retained record selects REVEALED, so turning it back to
 ON or OFF returns the file to the older formats.

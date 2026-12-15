@@ -294,6 +294,17 @@ both releases, including both character-status and final-answer branches.
 This establishes these segments, rather than an additional complete Mesen
 playthrough of the Darkfalz encounter.
 
+**Maintainer decision (2026-12-15), Archipelago branch.** The Quality of life
+setting **Dark Falz** (100, 75, 50 or 25 percent; 100 is the cartridge) makes
+the last fight easier without touching the scene. His scene stores enemy 49h
+at `$C2E6` (`01:5641`) and calls the shared enemy setup (`01:5FFE`), which
+writes each enemy's record from its descriptor: HP at offset 1, maximum HP at
+6, attack at 8 and defense at 9 of eight sixteen-byte records from `$C440`.
+When that call returns (`01:5649`), before the fight starts, the host scales
+the HP, maximum HP and attack of every filled record by the chosen share,
+rounding down and never below 1. His defense, his magic, every other enemy and
+the cycles of the scene are unchanged; at 100 percent nothing runs.
+
 
 ## Dialogue choices and recruiting Noah
 

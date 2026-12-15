@@ -88,6 +88,7 @@ struct OptionsValues {
     bool door_keys=false,remember_cursor=false,hover_button=false;
     bool fake_walls=false;       // the automap hatches fake walls not yet walked through
     bool pitfalls=false;         // the automap shows pitfalls not yet fallen through
+    unsigned dark_falz=100;      // Dark Falz's HP and attack, percent
     WidescreenMode widescreen=WidescreenMode::off;
     InterfaceMode interface_mode=InterfaceMode::original;
     bool crt=false;

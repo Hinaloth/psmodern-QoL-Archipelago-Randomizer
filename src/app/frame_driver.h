@@ -202,6 +202,8 @@ public:
     void request_fake_walls(bool on) { store_.request_fake_walls(on); }
     bool pitfalls_option() const { return store_.pitfalls_preference(); }
     void request_pitfalls(bool on) { store_.request_pitfalls(on); }
+    unsigned dark_falz_option() const { return store_.dark_falz_preference(); }
+    void request_dark_falz(unsigned percent) { store_.request_dark_falz(percent); }
     const game::Exploration* exploration() const { return tracker_ ? &tracker_->exploration() : nullptr; }
     const game::DungeonTables* dungeon_tables() const { return tables_.get(); }
     // The view built once when a map hold began, until the next one.

@@ -23,6 +23,7 @@ struct SettingsRecord {
     bool hover_button=false;      // on the world map a button boards or leaves the Hovercraft
     bool fake_walls=false;        // the automap hatches a fake wall until the party walks through it
     bool pitfalls=false;          // the automap shows a pitfall before the party falls through it
+    unsigned dark_falz=100;       // Dark Falz's HP and attack, percent (100, 75, 50 or 25)
     bool operator==(const SettingsRecord&) const = default;
 };
 struct SettingsImage {
@@ -33,7 +34,7 @@ struct SettingsImage {
     std::optional<SettingsRecord> select(std::string_view digest) const;
     std::optional<game::Options> matching(std::string_view digest) const;
 };
-// Format 11 adds the pitfalls switch (0 or 1) after fake walls. Format 10 adds the fake walls switch (0 or 1) after hover button. Format 9 adds the remember cursor and hover button switches (0 or 1) after door keys. Format 8 adds the door keys switch (0 or 1) after the interface field. Format 7 allows 2 in the automap field (on, revealed). Format 6 adds the interface preference after widescreen. Format 5 allows FILL in the widescreen field added in format 3. The
+// Format 12 adds the Dark Falz percentage (100, 75, 50 or 25) after pitfalls. Format 11 adds the pitfalls switch (0 or 1) after fake walls. Format 10 adds the fake walls switch (0 or 1) after hover button. Format 9 adds the remember cursor and hover button switches (0 or 1) after door keys. Format 8 adds the door keys switch (0 or 1) after the interface field. Format 7 allows 2 in the automap field (on, revealed). Format 6 adds the interface preference after widescreen. Format 5 allows FILL in the widescreen field added in format 3. The
 // unpublished format 4 has a retired switch after the binary widescreen
 // field. Formats 1 and 2 have no widescreen field. Writes use the oldest
 // format covering all records (2, 3, 5, 6, 7, 8, 9, 10 or 11). At most 1,024 bytes.

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frame_driver.h"
+#include "app/dark_falz.h"
 #include "rando/patch.h"
 #include "app/host.h"
 #include "app/retro_screen.h"
@@ -806,6 +807,14 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
             // host menu, so it does not start a conversation.
             memory.write(0xc204,rando_pads_[0]);memory.write(0xc205,rando_pads_[1]);
             rando_call_=false;
+        }
+        // Quality of life: Dark Falz at a share of his strength. His scene's
+        // enemy setup has returned (01:5649); his records are scaled before
+        // the battle starts (app/dark_falz.h). At 100% nothing runs.
+        if (pc==dark_falz_setup_return && mapping==Memory::Mapping{Memory::Kind::rom,1} && !machine_->depth() &&
+            store_.dark_falz_preference()<100) {
+            MachineRam ram(*machine_);
+            weaken_dark_falz(ram,store_.dark_falz_preference());
         }
         // A gift or buried item asks 00:282E whether the party carries its item
         // before giving it. Where the spot is already done for good (the flute's

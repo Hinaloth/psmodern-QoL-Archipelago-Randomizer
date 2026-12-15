@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/options_menu.h"
+#include "app/dark_falz.h"
 #include "app/retro_font.h"
 #include <algorithm>
 #include <cstdlib>
@@ -132,12 +133,12 @@ namespace {
 using retro::text;
 using namespace settings_style;
 
-enum class Setting { encounters,rewards,map,widescreen,windows,sound,crt,save,door_keys,cursor,hover,fake_walls,pitfalls };
+enum class Setting { encounters,rewards,map,widescreen,windows,sound,crt,save,door_keys,cursor,hover,fake_walls,pitfalls,dark_falz };
 constexpr std::array gameplay{Setting::encounters,Setting::rewards,Setting::map,Setting::windows,Setting::save};
 constexpr std::array picture_sound{Setting::widescreen,Setting::crt,Setting::sound,Setting::save};
 // Quality of life (the randomizer branch), a fifth category before Controls,
 // which stays last (up from the first category still reaches it).
-constexpr std::array quality{Setting::door_keys,Setting::cursor,Setting::hover,Setting::fake_walls,Setting::pitfalls,Setting::save};
+constexpr std::array quality{Setting::door_keys,Setting::cursor,Setting::hover,Setting::fake_walls,Setting::pitfalls,Setting::dark_falz,Setting::save};
 constexpr unsigned categories=5;
 std::span<const Setting> rows(OptionsPage page) {
     if(page==OptionsPage::gameplay)return gameplay;
@@ -153,8 +154,8 @@ std::string_view category(unsigned index,Language language) {
     return language==Language::portuguese ? pt.at(index) : en.at(index);
 }
 std::string_view category_help(unsigned index,Language language) {
-    constexpr std::array<std::string_view,categories> en{"Cartridge text and community scripts","Widescreen, filter and audio","Fights, rewards, automap and game windows","Door keys, cursor, Hovercraft, map aids","Keyboard and controller"};
-    constexpr std::array<std::string_view,categories> pt{"Cartucho e traduções da comunidade","Tela larga, filtro de imagem e áudio","Combates, recompensas, mapa e janelas","Chaves, cursor, Hovercraft, ajudas do mapa","Teclado e controle"};
+    constexpr std::array<std::string_view,categories> en{"Cartridge text and community scripts","Widescreen, filter and audio","Fights, rewards, automap and game windows","Doors, cursor, Hovercraft, map, Dark Falz","Keyboard and controller"};
+    constexpr std::array<std::string_view,categories> pt{"Cartucho e traduções da comunidade","Tela larga, filtro de imagem e áudio","Combates, recompensas, mapa e janelas","Portas, cursor, Hovercraft, mapa, Falz","Teclado e controle"};
     return language==Language::portuguese ? pt.at(index) : en.at(index);
 }
 std::string_view label(Setting row,Language language) {
@@ -172,6 +173,7 @@ std::string_view label(Setting row,Language language) {
     case Setting::hover:return localized(language,"Hover button","Botão do Hovercraft");
     case Setting::fake_walls:return localized(language,"Fake walls","Paredes falsas");
     case Setting::pitfalls:return localized(language,"Pitfalls","Alçapões");
+    case Setting::dark_falz:return "Dark Falz";
     }
     return {};
 }
@@ -195,6 +197,7 @@ std::string_view help(Setting row,Language language,bool script,SoundAvailabilit
     case Setting::hover:return localized(language,"On the world map, facing water a button\nboards the Hovercraft; facing land, leaves it.","No mapa, de frente para a água um botão\nembarca no Hovercraft; para a terra, desce.");
     case Setting::fake_walls:return localized(language,"The automap hatches a fake wall you saw;\nwalking through it shows the passage.","O automapa hachura uma parede falsa vista;\nao atravessá-la, mostra a passagem.");
     case Setting::pitfalls:return localized(language,"The automap shows a pitfall before you\nfall in (with Revealed, every one).","O automapa mostra um alçapão antes da\nqueda (com o Revelado, todos).");
+    case Setting::dark_falz:return localized(language,"Dark Falz's HP and attack, as a share of\nthe cartridge's. 100% leaves him as is.","Vida e ataque de Dark Falz em relação\nao cartucho. 100% o deixa como é.");
     }
     return {};
 }
@@ -211,6 +214,7 @@ std::string value(Setting row,const OptionsValues& draft,Language language,bool 
     case Setting::hover:return std::string(on_off(draft.hover_button));
     case Setting::fake_walls:return std::string(on_off(draft.fake_walls));
     case Setting::pitfalls:return std::string(on_off(draft.pitfalls));
+    case Setting::dark_falz:return std::to_string(draft.dark_falz)+"%";
     case Setting::widescreen:
         switch(draft.widescreen) {
         case WidescreenMode::off:return "Original";
@@ -302,12 +306,13 @@ bool OptionsMenu::shared_changed() const {
     return draft_.rates!=saved_.rates || draft_.automap!=saved_.automap || draft_.revealed_map!=saved_.revealed_map ||
         draft_.widescreen!=saved_.widescreen || draft_.interface_mode!=saved_.interface_mode ||
         draft_.door_keys!=saved_.door_keys || draft_.remember_cursor!=saved_.remember_cursor || draft_.hover_button!=saved_.hover_button || draft_.fake_walls!=saved_.fake_walls ||
-        draft_.pitfalls!=saved_.pitfalls;
+        draft_.pitfalls!=saved_.pitfalls ||
+        draft_.dark_falz!=saved_.dark_falz;
 }
 void OptionsMenu::shared_saved() {
     saved_.rates=draft_.rates;saved_.automap=draft_.automap;saved_.revealed_map=draft_.revealed_map;
     saved_.widescreen=draft_.widescreen;saved_.interface_mode=draft_.interface_mode;
-    saved_.door_keys=draft_.door_keys;saved_.remember_cursor=draft_.remember_cursor;saved_.hover_button=draft_.hover_button;saved_.fake_walls=draft_.fake_walls;saved_.pitfalls=draft_.pitfalls;
+    saved_.door_keys=draft_.door_keys;saved_.remember_cursor=draft_.remember_cursor;saved_.hover_button=draft_.hover_button;saved_.fake_walls=draft_.fake_walls;saved_.pitfalls=draft_.pitfalls;saved_.dark_falz=draft_.dark_falz;
     applied_=true;
 }
 void OptionsMenu::saved(bool pending) {
@@ -354,6 +359,7 @@ MenuAction OptionsMenu::update(const MenuInput& input,double now) {
     case Setting::hover:draft_.hover_button=!draft_.hover_button;break;
     case Setting::fake_walls:draft_.fake_walls=!draft_.fake_walls;break;
     case Setting::pitfalls:draft_.pitfalls=!draft_.pitfalls;break;
+    case Setting::dark_falz:draft_.dark_falz=next_dark_falz(draft_.dark_falz,next);break;
     case Setting::widescreen:draft_.widescreen=static_cast<WidescreenMode>(cycle(unsigned(draft_.widescreen),3,next));break;
     case Setting::windows:
         if(!uses_enhanced_text(language_))draft_.interface_mode=draft_.interface_mode==InterfaceMode::original ? InterfaceMode::enhanced : InterfaceMode::original;

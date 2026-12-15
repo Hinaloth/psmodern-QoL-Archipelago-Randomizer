@@ -81,10 +81,12 @@ public:
     bool hover_button_preference() const { return hover_button_preference_; }
     bool fake_walls_preference() const { return fake_walls_preference_; }
     bool pitfalls_preference() const { return pitfalls_preference_; }
+    unsigned dark_falz_preference() const { return dark_falz_preference_; }
     void request_remember_cursor(bool on) { remember_cursor_request_=on; }
     void request_hover_button(bool on) { hover_button_request_=on; }
     void request_fake_walls(bool on) { fake_walls_request_=on; }
     void request_pitfalls(bool on) { pitfalls_request_=on; }
+    void request_dark_falz(unsigned percent) { dark_falz_request_=percent; }
     // The profile's widescreen mode sits beside the automap switch.
     // The host sets the wanted value before choose(), which stores it with the
     // options and keeps it only when the write succeeded.
@@ -144,6 +146,8 @@ private:
     std::optional<bool> remember_cursor_request_,hover_button_request_,fake_walls_request_;
     bool pitfalls_preference_=false;
     std::optional<bool> pitfalls_request_;
+    unsigned dark_falz_preference_=100;
+    std::optional<unsigned> dark_falz_request_;
     WidescreenMode widescreen_preference_=WidescreenMode::off;
     std::optional<WidescreenMode> widescreen_request_;
     InterfaceMode interface_preference_=InterfaceMode::original;
