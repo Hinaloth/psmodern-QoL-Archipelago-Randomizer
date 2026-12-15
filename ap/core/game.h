@@ -40,6 +40,7 @@
 namespace psmodern::ap {
 namespace save_tail {
 inline constexpr std::uint16_t received=0xC6D9;   // 2 bytes, little-endian: received items given to this save
+inline constexpr std::uint16_t own_given=0xC6DB;  // 2 bytes: SlotState::taken entries given to this save
 }
 
 class Game {
@@ -55,7 +56,9 @@ public:
     // A stand-in's add is always skipped (the game never carries it); with
     // Local Items one standing for the slot's own content queues that
     // content for the next wait.
-    struct Add { std::optional<std::uint16_t> location; bool skip=false; };
+    // location: the gift, buried item or shop row found; taken: a stand-in
+    // whose own content the client is to give (append it to SlotState::taken).
+    struct Add { std::optional<std::uint16_t> location; bool skip=false; std::optional<std::uint16_t> taken; };
     Add adding(std::uint16_t back, std::uint8_t item, const SlotState& state, const rando::Ram& ram);
     // 00:282E asks whether the party carries `item`, returning to `back`. At a
     // gift's or buried item's carry check (Location::carry_checks) for the
@@ -64,6 +67,9 @@ public:
     // it anyway, so the location is sent (a filler carried already, a second
     // Laconian Pot). Found, the spot asks as in the cartridge.
     bool carry_check(std::uint16_t back, std::uint8_t item, const SlotState& state, const rando::Ram& ram);
+    // A state from before SlotState::taken was kept: the found stand-ins with
+    // own content, by location, so a save that never got them is given them.
+    void list_taken(SlotState& state) const;
     // The tone an item's name is shown in (slot.h): for what a location holds,
     // its scouted flags; for an item of this game, the flags it arrived with
     // or those of the slot's own locations holding it. Tone::none when the
@@ -143,7 +149,6 @@ private:
     std::optional<std::uint16_t> asked_;             // the gift or buried item whose carry check asked last
     bool unfound(std::uint16_t location, const SlotState& state) const;
     std::vector<std::uint16_t> told_;                // hint people heard since take_told()
-    std::vector<std::int64_t> local_;                // the slot's own contents of stand-ins taken up, to give
     unsigned shop_tables_=0;                         // 00:38F9's operand: the shop lists in bank 3
     std::array<std::array<std::uint16_t,31>,4> thresholds_{};
     std::uint64_t full_notice_frame_=0;

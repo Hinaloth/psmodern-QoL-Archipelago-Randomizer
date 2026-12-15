@@ -444,11 +444,29 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
         check(sg.adding(0x2948,ap::stand_in_item,ss,sr).skip,"a chest's stand-in is never added");
         check(sg.deliver(sr,ss,false,0).notices.empty(),"another player's item gives nothing here");
         pend(flag_of(fight));
-        check(sg.adding(0x2948,ap::stand_in_item,ss,sr).skip,"a fight's stand-in is never added");
+        const auto took=sg.adding(0x2948,ap::stand_in_item,ss,sr);
+        check(took.skip && took.taken==fight.id,"a fight's stand-in is never added; its own content is to be given");
+        ss.taken.push_back(*took.taken);
+        check(!sg.adding(0x2948,ap::stand_in_item,ss,sr).taken,"taken once");
         sr.poke(rando::party::money,0); sr.poke(rando::party::money+1,0);
         auto given=sg.deliver(sr,ss,false,1);
-        check(sr.peek(rando::party::money)==50 && given.notices.size()==1 && given.notices[0]=="Received 50 meseta",
-              "our meseta behind a stand-in is given by the client");
+        check(sr.peek(rando::party::money)==50 && given.notices.size()==1 && given.notices[0]=="Received 50 meseta" &&
+              (sr.peek(ap::save_tail::own_given)|(sr.peek(ap::save_tail::own_given+1)<<8))==1,
+              "our meseta behind a stand-in is given by the client, and the save counts it");
+        check(sg.deliver(sr,ss,false,2).notices.empty() && sr.peek(rando::party::money)==50,"given once to this save");
+        // An older save (or one reloaded before it was given) is given it again,
+        // like the received items: the list is kept in state.txt.
+        sr.poke(ap::save_tail::own_given,0);
+        given=sg.deliver(sr,ss,false,3);
+        check(sr.peek(rando::party::money)==100 && given.notices.size()==1,"a save that never got it is given it");
+        const auto back=ap::SlotState::parse(ss.text());
+        check(back && back->taken==ss.taken,"the taken list round-trips");
+        // A state from before the list: rebuilt from the found stand-ins with own content.
+        ap::SlotState old; old.player=1; old.own=ss.own; old.found={fight.id,chest.id};
+        sg.list_taken(old);
+        check(old.taken_listed && old.taken==std::vector<std::uint16_t>{fight.id},"an older state's taken list is rebuilt");
+        old.found.insert(shop.id); sg.list_taken(old);
+        check(old.taken.size()==1,"and only once");
         check(sg.stand_in_rows().size()==1 && sg.stand_in_rows()[0].second==shop.id,"the stand-in shop row is known");
         sg.shop_choice(static_cast<std::uint32_t>(shop.item_operands.front()),ap::stand_in_item);
         check(!sg.refused_sale(ss,false),"a stand-in sells once");

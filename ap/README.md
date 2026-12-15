@@ -81,6 +81,12 @@ same whether the server answers or not:
   server answers again, however many times the game was closed in between.
   The save counts how many received items it has been given (two bytes in its
   free tail, `C6D9`), so an older save, or a new game, is given the rest again.
+  With Local Items, the slot's own contents behind stand-ins (a companion in
+  a shop, meseta or experience at a fight or shop) are kept the same way: a
+  list in `state.txt`, counted by the save at `C6DB`, so closing the game
+  before one arrives, or loading an older save, never loses it. A state from
+  builds before this list rebuilds it from the found locations, and the save
+  (which counts none yet) is given each once more.
 - **Reconnecting.** When the connection drops, or the server cannot be
   reached, the game tries again every 5 seconds, and every 30 seconds after
   three failures in a row, with a note each time this changes. Another room

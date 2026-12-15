@@ -112,7 +112,7 @@ Game::Add Game::adding(std::uint16_t back, std::uint8_t item, const SlotState& s
     const auto take_up=[&](std::uint16_t location) {
         add.skip=true;
         if(delivery_!=Delivery::local_items) return;
-        if(const auto own=state.own.find(location);own!=state.own.end()) local_.push_back(own->second);
+        if(state.own.count(location) && std::find(state.taken.begin(),state.taken.end(),location)==state.taken.end()) add.taken=location;
     };
     if(back==chest_return) {                               // chests and fights are found by their flags
         if(item==stand_in_item)
@@ -142,6 +142,15 @@ Game::Add Game::adding(std::uint16_t back, std::uint8_t item, const SlotState& s
         break;
     }
     return add;
+}
+
+void Game::list_taken(SlotState& state) const {
+    if(state.taken_listed) return;
+    state.taken_listed=true;
+    if(delivery_!=Delivery::local_items) return;
+    for(const auto location:state.found)
+        if(stand_in_at(location) && state.own.count(location) &&
+           std::find(state.taken.begin(),state.taken.end(),location)==state.taken.end()) state.taken.push_back(location);
 }
 
 Tone Game::location_tone(std::uint16_t location, const SlotState& state) const {
@@ -343,9 +352,11 @@ bool Game::give_experience(Ram& ram, unsigned xp, Session::Result& result, bool 
 
 Session::Result Game::deliver(Ram& ram, const SlotState& state, bool portuguese, std::uint64_t frame) {
     Session::Result result;
-    // First the slot's own contents taken up behind stand-ins (Local Items).
-    if(!local_.empty()) {
-        const auto item=local_.front();
+    // First the slot's own contents taken up behind stand-ins (Local Items),
+    // counted by the save as the received items are.
+    if(const unsigned taken=word(ram,save_tail::own_given);taken<state.taken.size()) {
+        const auto own=state.own.find(state.taken[taken]);
+        const auto item=own!=state.own.end() ? own->second : 0;
         const auto c=content_of(item);
         const auto named=toned(item_name(item,portuguese),item_tone(item,state));
         const auto received=[&] { result.notices.push_back((portuguese ? "Recebeu " : "Received ")+named); };
@@ -368,7 +379,7 @@ Session::Result Game::deliver(Ram& ram, const SlotState& state, bool portuguese,
             received();
             give_experience(ram,c->xp,result,portuguese);
         }
-        local_.erase(local_.begin());
+        put(ram,save_tail::own_given,taken+1);
         return result;
     }
     const unsigned n=given(ram);

@@ -64,6 +64,8 @@ ArchipelagoLayer::ArchipelagoLayer(SlotStart start, Game game, SlotState state, 
             }
         entries_.push_back(e);
     }
+    // A state from before the taken list: rebuilt from what was found.
+    game_.list_taken(state_);
     rename(stand_in_name);
     save();
 }
@@ -210,7 +212,11 @@ rando::Session::Result ArchipelagoLayer::serve(rando::Ram& ram, bool portuguese,
 }
 
 bool ArchipelagoLayer::adding(rando::Ram& ram, std::uint16_t back, std::uint8_t item) {
-    try { return game_.adding(back,item,state_,ram).skip; }
+    try {
+        const auto add=game_.adding(back,item,state_,ram);
+        if(add.taken) { state_.taken.push_back(*add.taken); save(); }
+        return add.skip;
+    }
     catch(const std::exception& e) { failed("item add",e); return item==0; }
 }
 

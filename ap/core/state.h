@@ -51,6 +51,12 @@ struct SlotState {
     // The server's item flags for what each scouted location holds (own or
     // another player's): the colour its name is shown in.
     std::map<std::uint16_t,unsigned> flags;
+    // With Local Items, the locations whose own content (behind a stand-in)
+    // the client gives, in the order they were taken up; the save counts how
+    // many it has been given (save_tail::own_given). taken_listed: the list
+    // is kept (a state from before it is rebuilt from the found locations).
+    std::vector<std::uint16_t> taken;
+    bool taken_listed=false;
     // The slot's hints (from its slot data), each with the name of its
     // location when it is in another world (empty until the server's data
     // package has named it), and the hint people heard so far: their hints

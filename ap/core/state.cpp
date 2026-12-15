@@ -49,6 +49,8 @@ std::string SlotState::text() const {
     for(const auto& [id,p]:placed) out<<"placed\t"<<id<<"\t"<<p.id<<"\t"<<p.player<<"\t"<<clean(p.name)<<"\n";
     for(const auto& [id,item]:own) out<<"own\t"<<id<<"\t"<<item<<"\n";
     for(const auto& [id,f]:flags) out<<"flags\t"<<id<<"\t"<<f<<"\n";
+    if(taken_listed) out<<"taken-listed\n";
+    for(const auto id:taken) out<<"taken\t"<<id<<"\n";
     for(const auto& r:received) out<<"received\t"<<r.item<<"\t"<<r.player<<"\t"<<r.location<<"\t"<<(r.flags ? std::to_string(*r.flags) : std::string("-"))<<"\n";
     for(const auto& h:hints)
         out<<"hint\t"<<h.hint.person<<"\t"<<h.hint.player<<"\t"<<h.hint.location<<"\t"<<h.hint.item<<"\t"<<clean(h.location_name)<<"\n";
@@ -85,6 +87,8 @@ std::optional<SlotState> SlotState::parse(const std::string& text) {
                 need(4);
                 s.received.push_back({std::stoll(f[1]),std::stoi(f[2]),std::stoll(f[3]),f.size()>4 && f[4]!="-" ? std::optional<unsigned>(static_cast<unsigned>(std::stoul(f[4]))) : std::nullopt});
             }
+            else if(key=="taken-listed") s.taken_listed=true;
+            else if(key=="taken") { need(2); s.taken.push_back(static_cast<std::uint16_t>(std::stoul(f[1]))); }
             else if(key=="flags") { need(3); s.flags[static_cast<std::uint16_t>(std::stoul(f[1]))]=static_cast<unsigned>(std::stoul(f[2])); }
             else if(key=="hint") {
                 need(6);
