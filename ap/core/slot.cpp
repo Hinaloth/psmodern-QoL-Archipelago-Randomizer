@@ -116,6 +116,7 @@ Slot read_slot_data(const std::string& text, const Catalog& catalog, std::uint64
     if(empty<0 || empty>2) throw std::runtime_error("The slot's empty chests setting is unknown.");
     slot.settings.empty_chests=static_cast<EmptyChests>(empty);
     slot.settings.xp_items=number("xp_items")!=0;
+    slot.settings.xp_max=number("xp_items")==2;                // XP as Item: Max
     const int delivery=number("item_delivery");
     if(delivery<0 || delivery>1) throw std::runtime_error("The slot's item delivery setting is unknown.");
     slot.delivery=static_cast<Delivery>(delivery);

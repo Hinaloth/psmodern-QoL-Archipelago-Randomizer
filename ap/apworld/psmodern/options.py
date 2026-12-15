@@ -47,10 +47,20 @@ class EmptyChests(Choice):
     default = 0
 
 
-class XPItems(Toggle):
-    """Experience bundles (one of 10,000, two of 5,000, three of 1,000, five of 500, eight of 50)
-    take the place of everyday items and small sums."""
+class XPItems(Choice):
+    """Experience bundles take the place of everyday items and small sums. Each gives its experience
+    to every member alive, and to companions still to come.
+    Off: none.
+    Standard: one of 10,000, two of 5,000, three of 1,000, five of 500 and eight of 50 (25,900 in all).
+    Max: four more of 10,000 (65,900 in all), enough for every member to reach level 30 and the
+    experience ceiling (65,535) from the bundles alone."""
     display_name = "XP as Item"
+    option_off = 0
+    option_standard = 1
+    option_max = 2
+    alias_false = 0
+    alias_true = 1
+    default = 0
 
 
 class ItemDelivery(Choice):

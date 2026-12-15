@@ -34,6 +34,8 @@ PROGRESSIVE_COMPANION = "Progressive Companion"
 NOTHING = "Nothing"
 EVERYDAY = (0x24, 0x25, 0x27, 0x28, 0x29)            # Cola, Burger, Flash, Escaper, Transer
 XP_BUNDLES = ((10000, 1), (5000, 2), (1000, 3), (500, 5), (50, 8))
+# XP as Item set to Max: these besides, past the experience ceiling (65,535).
+XP_MAX_EXTRA = ((10000, 4),)
 
 MONEY_AMOUNTS = sorted({entry[5] for entry in data.LOCATIONS if entry[5]})
 

@@ -69,7 +69,7 @@ class BeatableByTheRandomizer(WorldTestBase):
 
     def test_remote_items(self) -> None:
         self.check({"item_delivery": "remote_items", "money_chests": True, "progressive_companions": True,
-                    "npc_checks": True, "empty_chests": "shuffled", "xp_items": True}, range(40, 45))
+                    "npc_checks": True, "empty_chests": "shuffled", "xp_items": "max"}, range(40, 45))
 
     def test_shops_off(self) -> None:
         self.check({"shop_stock": False, "progressive_companions": True}, range(30, 35))

@@ -70,6 +70,28 @@ class CompanionsOff(WorldTestBase):
     options = {"progressive_companions": False, "npc_checks": True, "xp_items": True, "empty_chests": "filled"}
 
 
+class XPMax(WorldTestBase):
+    game = items.GAME
+    options = {"xp_items": "max", "empty_chests": "filled"}
+
+    def test_bundles_past_the_ceiling(self) -> None:
+        bundles = [int(item.name.split()[0]) for item in self.multiworld.itempool
+                   if item.player == self.player and item.name.endswith(" XP")]
+        self.assertEqual(len(bundles), 23)
+        self.assertEqual(sum(bundles), 65900)
+        self.assertGreaterEqual(sum(bundles), 65535)
+
+
+class XPStandard(WorldTestBase):
+    game = items.GAME
+    options = {"xp_items": True}
+
+    def test_bundles(self) -> None:
+        bundles = [int(item.name.split()[0]) for item in self.multiworld.itempool
+                   if item.player == self.player and item.name.endswith(" XP")]
+        self.assertEqual((len(bundles), sum(bundles)), (19, 25900))
+
+
 class RemoteItems(WorldTestBase):
     game = items.GAME
     options = {"item_delivery": "remote_items", "progressive_companions": True, "xp_items": True,

@@ -136,7 +136,10 @@ class PSModernWorld(World):
                         if item in items.EVERYDAY or (not item and not companion and 0 < money <= 100)]
             self.random.shuffle(everyday)
             spare = iter(everyday)
-            for amount, count in items.XP_BUNDLES:
+            bundles = items.XP_BUNDLES
+            if self.options.xp_items == self.options.xp_items.option_max:
+                bundles += items.XP_MAX_EXTRA
+            for amount, count in bundles:
                 for _ in range(count):
                     k = next(spare, None)
                     if k is None:

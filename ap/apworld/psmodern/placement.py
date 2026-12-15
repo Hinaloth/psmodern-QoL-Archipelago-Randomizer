@@ -32,7 +32,7 @@ def settings_text(seed: int, options) -> str:
             text += "-0-0"
         if not (cheap or any_empty):
             text += "-0"
-        return text + f"-{empty}-xp"
+        return text + f"-{empty}-" + ("xpmax" if options.xp_items == options.xp_items.option_max else "xp")
     if any_empty:
         text += f"-{empty}"
     return text
