@@ -26,6 +26,13 @@ Enhanced ones). Story gifts and buried items only hold your own items.
   checked. After that the spot behaves as in the original: it gives the item
   again only if you no longer carry one, and Naula's cake seller, the gas
   shield seller and the Passport office still take the money first.
+- **Gothic and the rest of Palma open with Lutz's recruitment, or the
+  Hovercraft.** The way on foot is the manhole, which works only once Lutz has
+  been recruited in Maharu Cave, which takes the Governor's Letter (and needs
+  the Road Pass and the Passport). Having Lutz in the party is not enough:
+  with Progressive Companions he can join from anywhere, but the manhole stays
+  shut until that event. The Hovercraft reaches the same lands by water. The
+  logic counts both ways from apworld 0.9.0.
 - **Luveno's ship before the Land Rover** cuts Paseo, its shops and palace
   passageway, and Maharu Cave off until you have the Land Rover, or the
   Hovercraft, which gets there by water. The Land Rover is never placed
