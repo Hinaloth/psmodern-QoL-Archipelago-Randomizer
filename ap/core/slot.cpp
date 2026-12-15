@@ -175,6 +175,29 @@ bool kept_in_place(LocationKind kind) {
 
 bool is_stand_in(const Content& c) { return c.item==stand_in_item && !c.money && !c.companion && !c.xp; }
 
+Tone tone_of(unsigned flags) {
+    if(flags&1) return Tone::progression;
+    if(flags&2) return Tone::useful;
+    if(flags&4) return Tone::trap;
+    return Tone::filler;
+}
+
+std::string toned(std::string_view name, Tone tone) {
+    if(tone==Tone::none) return std::string(name);
+    // U+E000 + tone, in UTF-8: EE 80 80..84.
+    const std::string open{'\xEE','\x80',static_cast<char>(0x80+static_cast<int>(tone))};
+    const std::string close{'\xEE','\x80','\x80'};
+    std::string out;
+    bool in_word=false;
+    for(const char c:name) {
+        if(c==' ') { if(in_word) out+=close; in_word=false; out+=c; continue; }
+        if(!in_word) { out+=open; in_word=true; }
+        out+=c;
+    }
+    if(in_word) out+=close;
+    return out;
+}
+
 bool native(const Content& c, LocationKind kind) {
     switch(kind) {
     case LocationKind::item_chest: case LocationKind::money_chest: return true;

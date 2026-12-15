@@ -95,7 +95,7 @@ void RetroTextSession::begin(Machine& m,TextKey key,const WindowState& windows) 
     CartridgeText cartridge(data);
     const auto& source=source_ ? *source_ : static_cast<const TextSource&>(cartridge);
     const auto script=source.resolve(key,{data.member_name(data.byte(0xc2c2)),data.enemy_name(),
-                                          data.item_name(data.byte(0xc2c4)),data.word(0xc2c5),
+                                          data.given_item_name(data.byte(0xc2c4)),data.word(0xc2c5),
                                           data.byte(0xc2c2)&3,data.byte(0xc2c4),data.byte(0xc2e6)&127,trader_refusal_});
     trader_refusal_=false;
     alternate_=key.event==TextEvent::alternate_layout;
@@ -184,9 +184,16 @@ void RetroTextSession::reveal_glyph() {
     auto& shown=view_.lines[reveal_line_];
     // Word wrapping is fixed before printing. Include the inter-word space
     // with the next glyph and keep all bytes of its UTF-8 scalar together.
+    // A tone marker (an Archipelago item's colour) has no glyph: it comes
+    // with the letter after it, a closing one with the letter before it.
     const auto next=line.find_first_not_of(' ',shown.size());
-    if (next!=std::string::npos)
-        shown.append(line,shown.size(),next-shown.size()+glyph_bytes(std::string_view(line).substr(next)));
+    if (next!=std::string::npos) {
+        const std::string_view rest(line);
+        auto end=next+tone_marker_bytes(rest.substr(next));
+        if (end<line.size()) end+=glyph_bytes(rest.substr(end));
+        end+=tone_marker_bytes(rest.substr(end));
+        shown.append(line,shown.size(),end-shown.size());
+    }
     if (next==std::string::npos || shown.size()==line.size()) {
         ++reveal_line_;
         while (revealing() && layout[reveal_line_].empty()) ++reveal_line_;

@@ -64,6 +64,12 @@ public:
     // it anyway, so the location is sent (a filler carried already, a second
     // Laconian Pot). Found, the spot asks as in the cartridge.
     bool carry_check(std::uint16_t back, std::uint8_t item, const SlotState& state, const rando::Ram& ram);
+    // The tone an item's name is shown in (slot.h): for what a location holds,
+    // its scouted flags; for an item of this game, the flags it arrived with
+    // or those of the slot's own locations holding it. Tone::none when the
+    // server has not told.
+    Tone location_tone(std::uint16_t location, const SlotState& state) const;
+    Tone item_tone(std::int64_t item, const SlotState& state) const;
     // 00:2BE6: the chosen shop row's item byte, as an image offset when the
     // row is in the cartridge.
     void shop_choice(std::optional<std::uint32_t> row, std::uint8_t item);
@@ -88,6 +94,11 @@ public:
     std::vector<std::pair<std::uint32_t,std::uint16_t>> shop_rows(const rando::Ram& ram) const;
     // Every stand-in shop row: its item byte's image offset and location.
     std::vector<std::pair<std::uint32_t,std::uint16_t>> stand_in_rows() const;
+    // Every shuffled shop row (its item byte's image offset) and its location.
+    std::vector<std::pair<std::uint32_t,std::uint16_t>> shop_slots() const;
+    // The cartridge item a shuffled location shows (the stand-in, the EXP or
+    // companion placeholder, or its own item); 0 for meseta or none.
+    unsigned shown_item(std::uint16_t location) const;
     bool stand_in_at(std::uint16_t location) const;
 
     // At an exploration wait: delivers the next received item, if any.

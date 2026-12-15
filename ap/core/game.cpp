@@ -144,6 +144,20 @@ Game::Add Game::adding(std::uint16_t back, std::uint8_t item, const SlotState& s
     return add;
 }
 
+Tone Game::location_tone(std::uint16_t location, const SlotState& state) const {
+    const auto f=state.flags.find(location);
+    return f==state.flags.end() ? Tone::none : tone_of(f->second);
+}
+
+Tone Game::item_tone(std::int64_t item, const SlotState& state) const {
+    std::optional<unsigned> flags;
+    const auto add=[&](unsigned f) { flags=flags.value_or(0)|f; };
+    for(const auto& r:state.received) if(r.item==item && r.flags) add(*r.flags);
+    for(const auto& [location,own]:state.own)
+        if(own==item) if(const auto f=state.flags.find(location);f!=state.flags.end()) add(f->second);
+    return flags ? tone_of(*flags) : Tone::none;
+}
+
 bool Game::unfound(std::uint16_t location, const SlotState& state) const {
     return !state.found.count(location) && std::find(events_.begin(),events_.end(),location)==events_.end();
 }
@@ -241,6 +255,26 @@ std::vector<std::pair<std::uint32_t,std::uint16_t>> Game::stand_in_rows() const 
     return out;
 }
 
+std::vector<std::pair<std::uint32_t,std::uint16_t>> Game::shop_slots() const {
+    std::vector<std::pair<std::uint32_t,std::uint16_t>> out;
+    const auto& locations=catalog_.locations();
+    for(std::size_t i=0;i<locations.size() && i<placement_.shuffled.size();++i) {
+        const auto& l=locations[i];
+        if(l.kind==LocationKind::shop_slot && placement_.shuffled[i] && !l.item_operands.empty())
+            out.push_back({static_cast<std::uint32_t>(l.item_operands.front()),l.id});
+    }
+    return out;
+}
+
+unsigned Game::shown_item(std::uint16_t location) const {
+    const auto i=index_of(location);
+    if(!i || !placement_.shuffled[*i]) return 0;
+    const auto& c=placement_.contents[*i];
+    if(c.xp) return item::xp_token;
+    if(c.companion) return item::companion_token;
+    return c.money ? 0u : c.item;
+}
+
 void Game::heard(std::uint16_t message) {
     if(!placement_.settings.npc_checks) return;
     for(const auto& l:catalog_.locations())
@@ -251,7 +285,7 @@ void Game::heard(std::uint16_t message) {
 std::vector<std::uint16_t> Game::take_told() { return std::exchange(told_,{}); }
 
 std::string Game::hint_text(const SlotState::Hint& h, const SlotState& state, bool portuguese) const {
-    const auto what=item_name(h.hint.item,portuguese);
+    const auto what=toned(item_name(h.hint.item,portuguese),item_tone(h.hint.item,state));
     std::string where;
     if(h.hint.player==player_) {
         const auto id=h.hint.location-base_id;
@@ -313,13 +347,14 @@ Session::Result Game::deliver(Ram& ram, const SlotState& state, bool portuguese,
     if(!local_.empty()) {
         const auto item=local_.front();
         const auto c=content_of(item);
-        const auto received=[&] { result.notices.push_back((portuguese ? "Recebeu " : "Received ")+item_name(item,portuguese)); };
+        const auto named=toned(item_name(item,portuguese),item_tone(item,state));
+        const auto received=[&] { result.notices.push_back((portuguese ? "Recebeu " : "Received ")+named); };
         if(c && (c->item || c->companion)) {
             const auto count=ram.peek(party::inventory_count);
             if(count>=party::inventory_slots) {
                 if(!full_notice_shown_ || frame>=full_notice_frame_+60*30) {
                     full_notice_shown_=true; full_notice_frame_=frame;
-                    result.notices.push_back((portuguese ? "Bolsa cheia: libere espaço para " : "Bag full: make room for ")+item_name(item,portuguese));
+                    result.notices.push_back((portuguese ? "Bolsa cheia: libere espaço para " : "Bag full: make room for ")+named);
                 }
                 return result;
             }
@@ -343,6 +378,7 @@ Session::Result Game::deliver(Ram& ram, const SlotState& state, bool portuguese,
     const auto c=content_of(r.item);
     if(given_in_place(r) || !c) { advance(); return result; }
     const std::string from=r.player!=0 && r.player!=player_ ? (portuguese ? " de " : " from ")+state.player_name(r.player) : "";
+    const auto named=toned(item_name(r.item,portuguese),r.flags ? tone_of(*r.flags) : item_tone(r.item,state));
     const auto received=[&](const std::string& what) {
         result.notices.push_back((portuguese ? "Recebeu " : "Received ")+what+from);
     };
@@ -352,20 +388,20 @@ Session::Result Game::deliver(Ram& ram, const SlotState& state, bool portuguese,
         if(count>=party::inventory_slots) {
             if(!full_notice_shown_ || frame>=full_notice_frame_+60*30) {
                 full_notice_shown_=true; full_notice_frame_=frame;
-                result.notices.push_back((portuguese ? "Bolsa cheia: libere espaço para " : "Bag full: make room for ")+item_name(r.item,portuguese));
+                result.notices.push_back((portuguese ? "Bolsa cheia: libere espaço para " : "Bag full: make room for ")+named);
             }
             return result;                                   // it waits, in order
         }
         ram.poke(static_cast<std::uint16_t>(party::inventory+count),what);
         ram.poke(party::inventory_count,static_cast<std::uint8_t>(count+1));
         if(const auto sound=found_sound(ram)) ram.poke(party::sound_request,*sound);
-        received(item_name(r.item,portuguese));
+        received(named);
     } else if(c->money) {
         const unsigned now=std::min(0xFFFFu,unsigned(word(ram,party::money))+c->money);
         put(ram,party::money,now);
-        received(item_name(r.item,portuguese));
+        received(named);
     } else if(c->xp) {
-        received(item_name(r.item,portuguese));
+        received(named);
         give_experience(ram,c->xp,result,portuguese);
     }
     advance();

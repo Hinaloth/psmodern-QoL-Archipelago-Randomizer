@@ -50,6 +50,17 @@ bool has_glyph(char32_t character);
 // Byte length of the first rendered glyph in a nonempty UTF-8 string.
 unsigned glyph_bytes(std::string_view input);
 int text_width(std::string_view line);
+// Archipelago (ap/core/slot.h, toned()): private-use code points U+E001 to
+// U+E004 draw the following letters in an item's tone (progression, useful,
+// filler, trap) and U+E000 returns to the line's own colour. They take no
+// room; a plain line never holds them.
+inline constexpr std::uint32_t tone_progression=0xffaf99ef, tone_useful=0xff6d8be8,
+                               tone_filler=0xff00eeee, tone_trap=0xfffa8072;
+bool tone_marker(char32_t code);
+// `name` in tone 1 to 4 (each word between its marker and U+E000); 0: as it is.
+std::string toned(std::string_view name, unsigned tone);
+// The bytes of the tone markers at the start of `input` (0: none).
+unsigned tone_marker_bytes(std::string_view input);
 // The line cut between glyphs and ended with "…" when it is wider than
 // max_width (the result fits, "…" included); unchanged when it fits.
 std::string fit(std::string_view line, int max_width);

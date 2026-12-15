@@ -46,6 +46,12 @@ Enhanced ones). Story gifts and buried items only hold your own items.
   leader and Eppi's elder each tell where one of your progression items is,
   in any world, and the hint is added to the room.
 
+- **Item colours.** Item names show their importance in the usual
+  Archipelago colours (progression purple, useful blue, filler cyan, trap
+  salmon), your own items and other players' alike, in the notes and, with
+  the Enhanced windows, in the game's messages and shop rows. The Classic
+  windows do not support coloring item names.
+
 ## Playing offline and reconnecting
 
 Locations found while the server is unreachable are kept with your slot and

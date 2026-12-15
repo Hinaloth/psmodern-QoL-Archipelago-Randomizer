@@ -102,11 +102,30 @@ const app::retro::StandInNames* ArchipelagoLayer::stand_in(const rando::Ram& ram
             if(const auto rows=game_.shop_rows(ram);!rows.empty()) named_=rows.front().second;
         }
         if(const auto row=game_.chosen_row();row && game_.stand_in_at(*row)) named_=row;
+        // Tones: the location being opened (a chest or fight, else the chosen
+        // shop row), every shop row holding a check, and the slot's own items.
+        auto opened=game_.pending_object(ram);
+        if(const auto row=game_.chosen_row()) opened=row;
+        names_.current_item=opened ? game_.shown_item(*opened) : 0u;
+        names_.current_tone=opened ? static_cast<unsigned>(game_.location_tone(*opened,state_)) : 0u;
         if(frames_++%30==0 || portuguese!=names_portuguese_) {
             names_portuguese_=portuguese;
             names_.rows.clear();
             for(const auto& [offset,location]:game_.stand_in_rows())
                 names_.rows[offset]=fold(game_.stand_in_label(location,state_,portuguese));
+            names_.row_tones.clear();
+            for(const auto& [offset,location]:game_.shop_slots())
+                if(const auto tone=game_.location_tone(location,state_);tone!=ap::Tone::none) names_.row_tones[offset]=static_cast<unsigned>(tone);
+            names_.item_tones.fill(0);
+            for(const auto& [location,item]:state_.own)
+                if(const auto shown=game_.shown_item(location);shown && shown!=ap::stand_in_item && shown<names_.item_tones.size())
+                    if(const auto tone=game_.item_tone(item,state_);tone!=ap::Tone::none)
+                        names_.item_tones[shown]=static_cast<std::uint8_t>(tone);
+            // Items of this game the server sent (found anywhere).
+            for(const auto& r:state_.received)
+                if(const auto c=content_of(r.item);c && c->item && c->item<names_.item_tones.size() && !names_.item_tones[c->item])
+                    if(const auto tone=game_.item_tone(r.item,state_);tone!=ap::Tone::none)
+                        names_.item_tones[c->item]=static_cast<std::uint8_t>(tone);
         }
         // Without a stand-in to follow, the item is the slot's EXP placeholder (XP as Item).
         const auto full=fold(named_ ? game_.stand_in_label(*named_,state_,portuguese)
@@ -169,8 +188,9 @@ rando::Session::Result ArchipelagoLayer::serve(rando::Ram& ram, bool portuguese,
             const auto& p=placed->second;
             const auto who=state_.player_name(p.player);
             std::string note;
-            if(portuguese) note=(p.name.empty() ? std::string("Enviou um item") : "Enviou "+p.name)+" para "+who;
-            else note=(p.name.empty() ? std::string("Sent an item") : "Sent "+p.name)+" to "+who;
+            const auto name=toned(p.name,game_.location_tone(id,state_));
+            if(portuguese) note=(p.name.empty() ? std::string("Enviou um item") : "Enviou "+name)+" para "+who;
+            else note=(p.name.empty() ? std::string("Sent an item") : "Sent "+name)+" to "+who;
             if(!link_.online()) note+=portuguese ? " (ao conectar)" : " (once online)";
             result.notices.push_back(std::move(note));
         }

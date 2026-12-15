@@ -48,7 +48,7 @@ void Link::attempt(Clock::time_point now) {
         const auto index=static_cast<std::size_t>(std::max(0,items.front().index));
         if(index>state_.received.size()) { network_->sync(); return; }
         state_.received.resize(index);
-        for(const auto& i:items) state_.received.push_back({i.item,i.player,i.location});
+        for(const auto& i:items) state_.received.push_back({i.item,i.player,i.location,i.flags});
         save_();
     };
     h.checked=[this](const std::vector<std::int64_t>& locations) {
@@ -62,6 +62,7 @@ void Link::attempt(Clock::time_point now) {
         for(const auto& i:items) {
             const auto id=i.location-base_id;
             if(id<0 || id>0xFFFF) continue;
+            state_.flags[static_cast<std::uint16_t>(id)]=i.flags;
             if(i.player==state_.player) {
                 state_.placed.erase(static_cast<std::uint16_t>(id));
                 state_.own[static_cast<std::uint16_t>(id)]=i.item;

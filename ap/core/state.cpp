@@ -48,7 +48,8 @@ std::string SlotState::text() const {
     for(const auto id:confirmed) if(!found.count(id)) out<<"found\t"<<id<<"\t2\n";   // confirmed, not seen here
     for(const auto& [id,p]:placed) out<<"placed\t"<<id<<"\t"<<p.id<<"\t"<<p.player<<"\t"<<clean(p.name)<<"\n";
     for(const auto& [id,item]:own) out<<"own\t"<<id<<"\t"<<item<<"\n";
-    for(const auto& r:received) out<<"received\t"<<r.item<<"\t"<<r.player<<"\t"<<r.location<<"\n";
+    for(const auto& [id,f]:flags) out<<"flags\t"<<id<<"\t"<<f<<"\n";
+    for(const auto& r:received) out<<"received\t"<<r.item<<"\t"<<r.player<<"\t"<<r.location<<"\t"<<(r.flags ? std::to_string(*r.flags) : std::string("-"))<<"\n";
     for(const auto& h:hints)
         out<<"hint\t"<<h.hint.person<<"\t"<<h.hint.player<<"\t"<<h.hint.location<<"\t"<<h.hint.item<<"\t"<<clean(h.location_name)<<"\n";
     for(const auto person:told) out<<"told\t"<<person<<"\n";
@@ -80,7 +81,11 @@ std::optional<SlotState> SlotState::parse(const std::string& text) {
                 if(f[2]!="2") s.found.insert(id);
                 if(f[2]!="0") s.confirmed.insert(id);
             } else if(key=="placed") { need(5); s.placed[static_cast<std::uint16_t>(std::stoul(f[1]))]={std::stoll(f[2]),std::stoi(f[3]),f[4]}; }
-            else if(key=="received") { need(4); s.received.push_back({std::stoll(f[1]),std::stoi(f[2]),std::stoll(f[3])}); }
+            else if(key=="received") {
+                need(4);
+                s.received.push_back({std::stoll(f[1]),std::stoi(f[2]),std::stoll(f[3]),f.size()>4 && f[4]!="-" ? std::optional<unsigned>(static_cast<unsigned>(std::stoul(f[4]))) : std::nullopt});
+            }
+            else if(key=="flags") { need(3); s.flags[static_cast<std::uint16_t>(std::stoul(f[1]))]=static_cast<unsigned>(std::stoul(f[2])); }
             else if(key=="hint") {
                 need(6);
                 s.hints.push_back({{static_cast<std::uint16_t>(std::stoul(f[1])),std::stoi(f[2]),std::stoll(f[3]),std::stoll(f[4])},f[5]});

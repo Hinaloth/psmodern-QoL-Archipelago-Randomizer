@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include <vector>
 #include "app/retro_font.h"
 #include "app/retro_helpers.h"
 #include <algorithm>
@@ -29,6 +30,26 @@ void test_glyphs() {
     const auto cut = fit("An item whose name is a whole paragraph long", 60);
     check(cut.size() > 3 && cut.substr(cut.size() - 3) == "\u2026" && text_width(cut) <= 60 &&
           text_width(fit("An item whose name is a whole paragraph long", 61)) <= 61, "a long name is cut to fit, with an ellipsis");
+
+    // Archipelago tones: markers take no room, colour the words they wrap and
+    // survive fitting and wrapping.
+    const auto blue = toned("Hook Shot", 2);
+    check(blue == "\xee\x80\x82Hook\xee\x80\x80 \xee\x80\x82Shot\xee\x80\x80" && toned("Hook", 0) == "Hook",
+          "each word between its tone marker and the reset");
+    check(text_width(blue) == text_width("Hook Shot") && tone_marker_bytes(blue) == 3 && tone_marker_bytes("Hook") == 0,
+          "tone markers take no room");
+    check(text_width(fit(toned("An item whose name is a whole paragraph long", 1), 60)) <= 60, "a toned name fits like a plain one");
+    {
+        std::vector<std::uint32_t> pixels(width * height, 0);
+        text(pixels, 10, 10, "A " + toned("B", 4) + " C", white);
+        int trap = 0, plain = 0;
+        for (const auto p : pixels) { trap += p == tone_trap; plain += p == white; }
+        check(trap > 0 && plain > 0, "a toned word draws in its tone, the rest in the line's colour");
+        const auto lines = wrap("Received " + toned("A very long item name", 1) + " from Bob", 60);
+        bool every = lines.size() > 1;
+        for (const auto& line : lines) if (line.find("item") != std::string::npos) every = every && tone_marker_bytes(line.substr(line.find("item") - 3)) == 3;
+        check(every, "a wrapped name keeps its tone on each line");
+    }
 
     // Synthetic labels with the widths of the longest approved magic rows.
     check(90 - text_width("10") - (15 + text_width("Fewer Boats")) == 11, "two-digit cost gap");

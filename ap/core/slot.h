@@ -12,6 +12,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace psmodern::ap {
@@ -82,6 +83,18 @@ bool kept_in_place(rando::LocationKind kind);
 inline constexpr rando::ItemId stand_in_item=0x3D;
 inline constexpr const char* stand_in_name="AP ITEM";
 bool is_stand_in(const rando::Content& c);
+
+// How important an item is, from the server's item flags (progression 1,
+// useful 2, trap 4; none: filler), shown as the colour of its name in the
+// notes and in Enhanced windows (Classic windows keep the cartridge's text).
+enum class Tone : std::uint8_t { none, progression, useful, filler, trap };
+Tone tone_of(unsigned flags);
+// Text that draws `name` in its tone: before each word, a private-use code
+// point naming the tone (U+E001 progression, U+E002 useful, U+E003 filler,
+// U+E004 trap), and after it U+E000, back to the line's own colour. Each word
+// carries its own pair, so a line break inside the name keeps the colour.
+// Tone::none returns the name as it is.
+std::string toned(std::string_view name, Tone tone);
 // Whether the patch can place this content at a location of this kind.
 bool native(const rando::Content& c, rando::LocationKind kind);
 

@@ -10,6 +10,8 @@
 // as PPM files, to be looked at.
 #include "ap/app/archipelago_screen.h"
 #include "ap/core/game.h"
+#include "app/retro_cartridge.h"
+#include "app/retro_font.h"
 #include "ap/app/seed_layer.h"
 #include "ap/core/slot.h"
 #include "ap/core/state.h"
@@ -178,7 +180,8 @@ void state_file() {
     ap::SlotState s;
     s.seed_name="12345"; s.player=2; s.delivery=ap::Delivery::remote_items;
     s.found={0x1001,0x2003}; s.confirmed={0x1001,0x3000};
-    s.received={{ap::base_id+0x0F,1,ap::base_id+0x1001},{ap::base_id+0x10000+20,0,-2}};
+    s.received={{ap::base_id+0x0F,1,ap::base_id+0x1001,1u},{ap::base_id+0x10000+20,0,-2,std::nullopt}};
+    s.flags={{0x1001,1},{0x2003,0}};
     s.players={{1,"Bob\twith a tab"},{2,"Alis"}};
     s.placed[0x1001]={77,1,"Hookshot"};
     s.goal=true;
@@ -189,6 +192,8 @@ void state_file() {
     check(back->found==s.found && back->confirmed==s.confirmed,"found and confirmed round-trip (confirmed elsewhere too)");
     check(back->unsent()==std::vector<std::uint16_t>{0x2003},"the unsent checks are the found ones not confirmed");
     check(back->received.size()==2 && back->received[1].location==-2 && back->received[0].player==1,"received items round-trip");
+    check(back->received[0].flags==1u && !back->received[1].flags && back->flags==s.flags,"item flags round-trip, unknown ones too");
+    check(ap::SlotState::parse("psmodern-ap-state 1\nreceived\t5\t1\t7\n")->received.front().flags==std::nullopt,"an older state's items have no flags");
     check(back->players.at(1)=="Bob with a tab" && back->placed.at(0x1001).name=="Hookshot" && back->placed.at(0x1001).id==77,
           "names round-trip, tabs made spaces");
     check(back->goal && !back->goal_sent,"the goal round-trips");
@@ -322,6 +327,39 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
     ram.poke(ap::save_tail::received,0); ram.poke(ap::save_tail::received+1,0);
     g.deliver(ram,state,false,7);
     check(ap::Game::given(ram)==1,"an older save is given the items after its count");
+
+    // Tones: the server's flags colour an item's name in the notes (the
+    // host font's markers, the same as retro::toned()).
+    check(ap::tone_of(1)==ap::Tone::progression && ap::tone_of(3)==ap::Tone::progression && ap::tone_of(2)==ap::Tone::useful &&
+          ap::tone_of(4)==ap::Tone::trap && ap::tone_of(0)==ap::Tone::filler,"the server's flags name the tone");
+    for(const auto tone:{ap::Tone::none,ap::Tone::progression,ap::Tone::useful,ap::Tone::filler,ap::Tone::trap})
+        check(ap::toned("Laconian Pot",tone)==app::retro::toned("Laconian Pot",static_cast<unsigned>(tone)),"both sides write the same markers");
+    {
+        ap::SlotState toned=state;
+        toned.received={{ap::base_id+0x02,2,ap::base_id+0x1234,1u}};
+        FakeRam room(image);
+        room.poke(rando::party::inventory_count,0);
+        const auto n=g.deliver(room,toned,false,0);
+        check(n.notices.size()==1 && n.notices[0]=="Received "+ap::toned(catalog.item_name(0x02),ap::Tone::progression)+" from Bob",
+              "a progression item's name in its tone");
+        check(g.item_tone(ap::base_id+0x02,toned)==ap::Tone::progression && g.item_tone(ap::base_id+0x03,toned)==ap::Tone::none,
+              "an item's tone is the flags it came with; unknown, none");
+        toned.flags[0x1234]=2;
+        check(g.location_tone(0x1234,toned)==ap::Tone::useful && g.location_tone(0x1235,toned)==ap::Tone::none,"a location's tone, scouted");
+        // Enhanced windows: the item a message names, in its tone; the
+        // location being opened decides for the item it shows.
+        app::retro::StandInNames names;
+        names.item_tones[0x25]=3;
+        static const std::array<std::uint8_t,8192> work{};
+        const app::retro::Cartridge plain(image,work);
+        const app::retro::Cartridge cart(image,work,nullptr,&names);
+        const auto burger=plain.item_name(0x25);
+        check(plain.given_item_name(0x25)==burger && cart.item_name(0x25)==burger,"no tones without Archipelago; lists stay plain");
+        check(cart.given_item_name(0x25)==app::retro::toned(burger,3) && cart.given_item_name(0x24)==plain.item_name(0x24),
+              "a message's own item in its tone; an item without one as it is");
+        names.current_item=0x25; names.current_tone=1;
+        check(cart.given_item_name(0x25)==app::retro::toned(burger,1),"the opened location's tone first");
+    }
 
     // Experience: to Alis in the party, levels at once and the game's refresh.
     FakeRam xp(image);

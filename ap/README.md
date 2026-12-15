@@ -113,6 +113,17 @@ given twice. Until a spot is sent, that check hears "not carried", so an item
 the party already carries is given there once (and its location sent); after
 that the spot asks as in the cartridge.
 
+**Item colours.** An item's name is shown in the colour of its importance, as
+the server flags it, in the Archipelago scheme: progression purple, useful
+blue, filler cyan, trap salmon. This holds for the slot's own items and other
+players' alike: in the notes ("Sent …", "Received …", "Bag full …", hints)
+in both window styles, and in the Enhanced windows in the message that names
+an item (what a chest, a fight, a person or a shop gives) and in every shop
+row that is a check. The Classic windows do **not** colour item names: their
+text is the cartridge's own tiles, left untouched. The flags are kept in
+`state.txt` with the scouted locations and the received items; a name whose
+flags the server has not sent (yet) keeps the window's own colour.
+
 ## Item delivery
 
 The **Item Delivery** option decides where the slot's own items come from.

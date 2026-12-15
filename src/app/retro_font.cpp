@@ -148,6 +148,7 @@ struct Letter {
 
 Letter next_letter(std::string_view input) {
     auto [code, bytes] = next_scalar(input);
+    if (tone_marker(code)) return {code, bytes, 0, glyphs[0].rows};
     if (japanese_font && code >= U'\u3000') {
         if (code >= U'ァ' && code <= U'ヺ' && bytes < input.size()) {
             const auto mark = next_scalar(input.substr(bytes));
@@ -231,7 +232,13 @@ void wrap_paragraph(std::string_view paragraph, int budget, Lines& output) {
         const auto blank = [&](std::size_t i) { return letters[i] == "\xc2\xa0"; };
         const auto span_width = [&](std::size_t from, std::size_t to) {
             int total = 0;
-            for (auto i = from; i < to; ++i) total += (total ? 1 : 0) + next_letter(letters[i]).width;
+            bool first = true;
+            for (auto i = from; i < to; ++i) {
+                const auto letter = next_letter(letters[i]);
+                if (tone_marker(letter.code)) continue;
+                total += (first ? 0 : 1) + letter.width;
+                first = false;
+            }
             return total;
         };
         std::size_t first = 0;
@@ -391,11 +398,46 @@ bool has_glyph(char32_t character) {
     return find_glyph(japanese_font ? japanese_as_ascii(character) : character) != nullptr;
 }
 
+bool tone_marker(char32_t code) { return code >= 0xe000 && code <= 0xe004; }
+std::string toned(std::string_view name, unsigned tone) {
+    if (tone == 0 || tone > 4) return std::string(name);
+    const std::string open{'\xee', '\x80', static_cast<char>(0x80 + tone)}, close{'\xee', '\x80', '\x80'};
+    std::string out;
+    bool in_word = false;
+    for (const char c : name) {
+        if (c == ' ') {
+            if (in_word) out += close;
+            in_word = false;
+            out += c;
+            continue;
+        }
+        if (!in_word) out += open;
+        in_word = true;
+        out += c;
+    }
+    if (in_word) out += close;
+    return out;
+}
+unsigned tone_marker_bytes(std::string_view input) {
+    unsigned total = 0;
+    while (!input.empty()) {
+        const auto [code, bytes] = next_scalar(input);
+        if (!tone_marker(code)) break;
+        total += bytes;
+        input.remove_prefix(bytes);
+    }
+    return total;
+}
+
 int text_width(std::string_view line) {
     int total = 0;
+    bool first = true;
     while (!line.empty()) {
         const auto letter = next_letter(line);
-        total += (total ? 1 : 0) + letter.width;
+        if (!tone_marker(letter.code)) {
+            total += (first ? 0 : 1) + letter.width;
+            first = false;
+        }
         line.remove_prefix(letter.bytes);
     }
     return total;
@@ -424,8 +466,15 @@ void text(std::span<std::uint32_t> pixels, int x, int y, std::string_view line,
     if (align == Align::right) x -= text_width(line);
     if (align == Align::center) x -= text_width(line) / 2;
     if (observer) report(DrawKind::text, x, y, text_width(line), glyph_height, color, line, anchor, align);
+    const std::uint32_t base = color;
     while (!line.empty() && x < width) {
         const auto letter = next_letter(line);
+        if (tone_marker(letter.code)) {
+            constexpr std::array<std::uint32_t, 4> tones{tone_progression, tone_useful, tone_filler, tone_trap};
+            color = letter.code == 0xe000 ? base : tones[letter.code - 0xe001];
+            line.remove_prefix(letter.bytes);
+            continue;
+        }
         for (int row = 0; row < glyph_height; ++row) {
             const int yy = y - 2 + row;
             if (yy < 0 || yy >= height) continue;

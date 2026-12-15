@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/retro_cartridge.h"
+#include "app/retro_font.h"
 #include <algorithm>
 #include "app/translation_pack.h"
 
@@ -34,6 +35,13 @@ std::string Cartridge::item_name(unsigned item) const {
     if (stand_in_ && stand_in_->item && item==stand_in_->item && !stand_in_->current.empty()) return stand_in_->current;
     if (translation_ && item<translation_->items.size()) return translation_->items[item].name;
     return name(word(0x3284)+8*item,8);
+}
+std::string Cartridge::given_item_name(unsigned item) const {
+    auto shown=item_name(item);
+    if (!stand_in_) return shown;
+    const unsigned tone=stand_in_->current_item && item==stand_in_->current_item && stand_in_->current_tone ? stand_in_->current_tone
+                                                                                                         : stand_in_->item_tones[item&0xffu];
+    return toned(shown,tone);
 }
 std::string Cartridge::enemy_name() const {
     const auto id=byte(0xc2e6)&127;
@@ -77,7 +85,10 @@ Cartridge::ShopItem Cartridge::shop_item(unsigned row) const {
 std::string Cartridge::shop_item_name(unsigned row) const {
     if (stand_in_) {
         const std::uint32_t at=3*0x4000u+((shop_table()+1+3*row)&0x3fffu);
-        if (const auto found=stand_in_->rows.find(at);found!=stand_in_->rows.end()) return found->second;
+        const auto found=stand_in_->rows.find(at);
+        const auto shown=found!=stand_in_->rows.end() ? found->second : item_name(shop_item(row).id);
+        const auto tone=stand_in_->row_tones.find(at);
+        return tone==stand_in_->row_tones.end() ? shown : toned(shown,tone->second);
     }
     return item_name(shop_item(row).id);
 }
