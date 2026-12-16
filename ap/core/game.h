@@ -67,6 +67,12 @@ public:
     // it anyway, so the location is sent (a filler carried already, a second
     // Laconian Pot). Found, the spot asks as in the cartridge.
     bool carry_check(std::uint16_t back, std::uint8_t item, const SlotState& state, const rando::Ram& ram);
+    // Tajim's reward checks Noah's armour ($C43B) before the carry check
+    // (01:5438): an equipped item is not in the bag, and he refuses at once. True
+    // while his location holds `item`, is not yet found and Noah wears it: the
+    // client lets the carry check answer instead (the location is remembered for
+    // adding(), as carry_check() does).
+    bool worn_check(std::uint8_t item, const SlotState& state, const rando::Ram& ram);
     // A state from before SlotState::taken was kept: the found stand-ins with
     // own content, by location, so a save that never got them is given them.
     void list_taken(SlotState& state) const;

@@ -649,8 +649,9 @@ void register_all(RoutineRegistry& registry) {
     auto add_in=[&](std::uint16_t entry, std::uint16_t unit, std::vector<SegmentExit> exits, mk::Permissions permissions, auto logic) {
         auto spec=mk::segment(RoutineEntry{1,unit},std::move(exits),permissions);
         // The refusal at 01:526A is rendered inside the 01:525F branch.
-        // Observe the return from the item search, where its Z flag is live.
-        spec.observe_entry=entry==0x525f;
+        // Observe the return from the item search, where its Z flag is live,
+        // and Tajim's armour check (the Archipelago client may let it go on).
+        spec.observe_entry=entry==0x525f || entry==0x5438;
         mk::add_segment(registry,RoutineEntry{1,entry},std::move(spec),logic);
     };
     auto add=[&](std::uint16_t entry, std::vector<SegmentExit> exits, mk::Permissions permissions, auto logic) {

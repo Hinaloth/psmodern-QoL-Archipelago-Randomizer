@@ -299,6 +299,21 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
         check(t.adding(0x28c2,0x25,ts,bag).location==shield.id,"the shield's search, not the flute's");
         check(!t.carry_check(0x28B7,0x24,ts,bag) && !t.adding(0x1234,0x24,ts,bag).location,"an item placed nowhere there asks as always");
     }
+    {
+        // Tajim (01:5438) refuses at once when Noah wears the item he gives: an
+        // equipped item is not in the bag, so the carry check never hears of it.
+        const auto& tajim=first(rando::LocationKind::gift,[](const auto& l) { return l.name=="Tajim's reward"; });
+        ap::Game t(catalog,ap::build_placement(catalog,slot,{{tajim.id,own(0x18)}},1),ap::Delivery::local_items,1,image);
+        ap::SlotState ts; ts.player=1;
+        FakeRam worn(image);
+        check(!t.worn_check(0x18,ts,worn),"Noah not wearing it: Tajim checks the bag as the cartridge does");
+        worn.poke(0xC43B,0x18);
+        check(t.worn_check(0x18,ts,worn),"Noah wears Tajim's item, unsent: the duel goes on");
+        check(t.adding(0x54CB,0x18,ts,worn).location==tajim.id,"and the add is Tajim's");
+        check(!t.worn_check(0x19,ts,worn),"another item is not his");
+        ts.found.insert(tajim.id);
+        check(!t.worn_check(0x18,ts,worn),"sent: he refuses as in the cartridge");
+    }
 
     // Delivery: one received item per wait, counted in the save's tail.
     state.players[2]="Bob";

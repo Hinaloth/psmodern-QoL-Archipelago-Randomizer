@@ -193,6 +193,20 @@ bool Game::carry_check(std::uint16_t back, std::uint8_t item, const SlotState& s
     return false;
 }
 
+bool Game::worn_check(std::uint8_t item, const SlotState& state, const Ram& ram) {
+    constexpr std::uint16_t noah_armour=0xC43B, tajim_asked=0x5444;   // 01:5438; 00:282E returns to 01:5444
+    if(ram.peek(noah_armour)!=item) return false;
+    const auto& locations=catalog_.locations();
+    for(std::size_t i=0;i<locations.size();++i) {
+        const auto& l=locations[i];
+        if(!placement_.shuffled[i] || placement_.contents[i].item!=item) continue;
+        if(std::find(l.carry_checks.begin(),l.carry_checks.end(),tajim_asked)==l.carry_checks.end()) continue;
+        asked_=l.id;
+        return unfound(l.id,state);
+    }
+    return false;
+}
+
 std::vector<std::uint16_t> Game::found(const Ram& ram, const SlotState& state) {
     std::vector<std::uint16_t> out;
     for(const auto& f:flagged_) {

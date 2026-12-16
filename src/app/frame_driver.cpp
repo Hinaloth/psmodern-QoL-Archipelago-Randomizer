@@ -838,6 +838,22 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
                 return back;
             }
         }
+        // Tajim's reward (01:5438) refuses at once when Noah wears its item; the
+        // seed layer may let it go on as if 00:282E had answered "not carried"
+        // (Z clear, HL and B as its search leaves them), at 01:5444.
+        if (layer_ && pc==0x5438 && mapping==Memory::Mapping{Memory::Kind::rom,1} && !machine_->depth() &&
+            !rando_call_ && !menu_active_) {
+            MachineRam ram(*machine_);
+            const auto item=machine_->peek(0x543D);           // the item of 01:543C (ld a,n), as the seed patches it
+            if (layer_->give_worn(ram,item)) {
+                top_level("seed layer gives a worn item");
+                cpu.af.uint8_values.at_1=item;
+                cpu.af.uint8_values.at_0=static_cast<std::uint8_t>(cpu.af.uint8_values.at_0&~0x40);
+                cpu.hl.uint16_value=static_cast<std::uint16_t>(rando::party::inventory+rando::party::inventory_slots);
+                cpu.bc.uint8_values.at_1=0;
+                return std::uint16_t{0x5444};
+            }
+        }
         // Milestone 26: a story gift or a dungeon seller adds its item with
         // 00:279F after the person's own words, which name the original item.
         // In a seed a note names the item that arrives (C2C4, what 00:279F
@@ -1144,3 +1160,4 @@ std::optional<std::string> FrameDriver::power_cycle() {
     return error;
 }
 }
+

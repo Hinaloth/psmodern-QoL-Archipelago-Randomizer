@@ -117,7 +117,10 @@ the spot, so a shared stand-in could not tell them apart. With Remote Items
 they keep that item in place, and the server's copy is counted without being
 given twice. Until a spot is sent, that check hears "not carried", so an item
 the party already carries is given there once (and its location sent); after
-that the spot asks as in the cartridge.
+that the spot asks as in the cartridge. Tajim also refuses when Noah wears
+the item he gives (01:5438, before the bag is checked, since an equipped item
+is not in it); until his spot is sent, the client lets that check go on to
+the bag's, so the duel and the gift come all the same.
 
 **Item colours.** An item's name is shown in the colour of its importance, as
 the server flags it, in the Archipelago scheme: progression purple, useful

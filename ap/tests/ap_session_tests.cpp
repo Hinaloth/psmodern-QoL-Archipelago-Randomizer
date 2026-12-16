@@ -99,7 +99,7 @@ int main(int argc, char** argv) {
         const auto flag=static_cast<std::uint16_t>(image[locations[*chest].record+2]|(image[locations[*chest].record+3]<<8));
         const auto gift_item=placement.contents[*gift].item;
 
-        std::uint64_t walking=0, first_event=0, note_since=0, gift_at=0, zero_at=0;
+        std::uint64_t walking=0, first_event=0, note_since=0, gift_at=0, zero_at=0, tajim_at=0, tajim_heard=0;
         unsigned scenes=0; int last_mode=-1;
         std::string note_text;
         bool offline_noted=false, item_noted=false, money_noted=false, gift_found=false, zero_skipped=false;
@@ -160,13 +160,27 @@ int main(int argc, char** argv) {
                 stage(gift_item);
             }
             if(gift_at && !gift_found && layer->state().found.count(locations[*gift].id)) gift_found=true;
-            if(gift_found && item_noted && money_noted && n>gift_at+300) break;
+            // Tajim (01:5438) with Noah wearing the item he gives: refusing
+            // would be one message (258); the duel's party check follows
+            // instead, so more messages are heard.
+            if(calm && gift_found && !tajim_at && n>gift_at+300) {
+                tajim_at=n; tajim_heard=session->messages_heard();
+                poke(0xC43B,m.peek(0x543D));
+                auto& cpu=m.cpu();
+                const auto back=cpu.pc.uint16_value;
+                const auto sp=static_cast<std::uint16_t>(cpu.sp.uint16_value-2);
+                poke(sp,back&0xff); poke(static_cast<std::uint16_t>(sp+1),back>>8);
+                cpu.sp.uint16_value=sp; cpu.pc.uint16_value=0x5438;
+            }
+            if(tajim_at && n>tajim_at+600 && item_noted && money_noted) break;
         }
         check(offline_noted,"the link notes it is offline and retries");
         check(layer->state().found.count(locations[*chest].id),"the opened chest is found");
         check(table_name()=="HOOKSHOT","the stand-in is named after the chest's item, eight letters, in the name table");
         check(zero_skipped,"an item 0 add was staged");
         check(gift_found,"the staged gift is found by its item");
+        std::cout<<"Tajim staged at "<<tajim_at<<": "<<(session->messages_heard()-tajim_heard)<<" messages\n";
+        check(tajim_at && session->messages_heard()>=tajim_heard+2,"Tajim does not refuse an item Noah wears while his location is unsent");
         check(item_noted && money_noted,"the received items are noted with their sender");
         bool in_bag=false;
         for(unsigned k=0;k<m.peek(rando::party::inventory_count);++k) in_bag|=m.peek(static_cast<std::uint16_t>(rando::party::inventory+k))==0x0F;

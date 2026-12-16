@@ -226,6 +226,11 @@ bool ArchipelagoLayer::give_anyway(rando::Ram& ram, std::uint16_t back, std::uin
     catch(const std::exception& e) { failed("carry check",e); return false; }
 }
 
+bool ArchipelagoLayer::give_worn(rando::Ram& ram, std::uint8_t item) {
+    try { return game_.worn_check(item,state_,ram); }
+    catch(const std::exception& e) { failed("worn check",e); return false; }
+}
+
 std::optional<std::string> ArchipelagoLayer::shop_choice(std::optional<std::uint32_t> row, std::uint8_t item) {
     try {
         game_.shop_choice(row,item);

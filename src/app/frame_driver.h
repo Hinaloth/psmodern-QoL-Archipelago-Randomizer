@@ -96,6 +96,10 @@ public:
     // `back` (a gift or buried item asks before giving). True: the game hears
     // "not carried" and gives the item.
     virtual bool give_anyway(rando::Ram& ram,std::uint16_t back,std::uint8_t item)=0;
+    // Tajim (01:5438) refuses at once when Noah wears the item he gives, before
+    // any carry check. True: the driver answers as 00:282E would ("not
+    // carried") and the duel goes on, so the gift comes anyway.
+    virtual bool give_worn(rando::Ram& ram,std::uint8_t item)=0;
     // 00:2BE6 with a sale chosen: the row's item byte (its image offset when
     // the row is in the cartridge) and the item. A note refuses the sale (the
     // list is left, no money taken).
