@@ -146,7 +146,8 @@ Game::Add Game::adding(std::uint16_t back, std::uint8_t item, const SlotState& s
 
 std::string Game::place_of(const Ram& ram) {
     const auto mode=ram.peek(0xC202);
-    if(mode==0x0A || mode==0x0B) return "dungeon:"+std::to_string(ram.peek(0xC30D));
+    if(mode==0x0A || mode==0x0B)
+        return "dungeon:"+std::to_string(ram.peek(0xC30D))+":"+std::to_string(ram.peek(0xC30C));
     if(mode==0x08 || mode==0x09 || mode==0x0E || mode==0x0F)
         return "map:"+std::to_string(ram.peek(0xC308))+":"+std::to_string(ram.peek(0xC309));
     return {};

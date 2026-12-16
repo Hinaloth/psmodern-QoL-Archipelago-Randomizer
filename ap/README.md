@@ -136,7 +136,9 @@ checked ones included, so a check's colour returns at the next connection.
 
 **Where the player is.** For trackers, the client keeps the server's data
 storage key `psmodern_place_<team>_<slot>` set to where the party is:
-`dungeon:<floor>` (the floor number at `$C30D`) while in a dungeon, or
+`dungeon:<floor>:<cell>` (the floor number at `$C30D` and the cell the party
+arrived at on it, from `$C30C`; the cell tells apart dungeons that share a
+floor) while in a dungeon, or
 `map:<area>:<location>` (`$C308`, `$C309`) on a world map, in a town or on a
 road. Areas 0, 1 and 2 are Palma, Motavia and Dezoris; 4 to 10 are the towns'
 areas. A battle, a scene or a menu leaves the last place. It is written when

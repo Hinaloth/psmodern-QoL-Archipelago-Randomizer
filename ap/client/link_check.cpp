@@ -118,9 +118,10 @@ int main(int argc, char** argv) {
     std::getline(std::cin,answer);
     step(answer=="hints ok","the server creates the hints B's people tell");
 
-    a.link->place("dungeon:16");
+    a.link->place("dungeon:16:101");
+    a.link->place("dungeon:16:102");   // a step on the same floor: still the arrival
     wait({&a,&b},[] { return false; },1);
-    std::cout<<"CHECK PLACE 0 "<<a.state.player<<" dungeon:16"<<std::endl;
+    std::cout<<"CHECK PLACE 0 "<<a.state.player<<" dungeon:16:101"<<std::endl;
     std::getline(std::cin,answer);
     step(answer=="place ok","the server's data storage holds where A is");
 

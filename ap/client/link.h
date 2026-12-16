@@ -61,7 +61,9 @@ public:
     // the next connection).
     void told(std::uint16_t person);
     // Where the player is (ap/core/game.h, place_of()): sent to the server's
-    // data storage when it changes, and again after each connection.
+    // data storage when it changes, and again after each connection. Steps on
+    // the same dungeon floor keep the place of arrival, so the server hears of
+    // a floor once, with the cell the party came in at.
     void place(const std::string& where);
     bool online() const { return online_; }
     bool stopped() const { return stopped_; }

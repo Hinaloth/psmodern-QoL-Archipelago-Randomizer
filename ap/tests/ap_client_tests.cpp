@@ -331,8 +331,8 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
     // Where the party is, for trackers.
     {
         FakeRam where(image);
-        where.poke(0xC202,0x0B); where.poke(0xC30D,16);
-        check(ap::Game::place_of(where)=="dungeon:16","a dungeon floor");
+        where.poke(0xC202,0x0B); where.poke(0xC30D,16); where.poke(0xC30C,0x65);
+        check(ap::Game::place_of(where)=="dungeon:16:101","a dungeon floor and cell");
         where.poke(0xC202,0x09); where.poke(0xC308,1); where.poke(0xC309,12);
         check(ap::Game::place_of(where)=="map:1:12","a map: its area and location");
         where.poke(0xC202,0x0D);

@@ -70,8 +70,10 @@ public:
     // A state from before SlotState::taken was kept: the found stand-ins with
     // own content, by location, so a save that never got them is given them.
     void list_taken(SlotState& state) const;
-    // Where the party is, for trackers: "dungeon:<floor>" (the floor number at
-    // $C30D) while walking or loading a dungeon floor (mode 0Ah/0Bh at $C202),
+    // Where the party is, for trackers: "dungeon:<floor>:<cell>" (the floor
+    // number at $C30D, the cell at $C30C) while walking or loading a dungeon
+    // floor (mode 0Ah/0Bh at $C202); the cell tells apart the dungeons that
+    // share a floor (Link::place keeps the cell of arrival on the floor);
     // "map:<area>:<location>" ($C308, $C309) on a map, in a town or on a road
     // (modes 08h, 09h, 0Eh, 0Fh); empty anywhere else (a battle, a scene, a
     // menu), where the last place stands. Areas: 0 Palma, 1 Motavia, 2

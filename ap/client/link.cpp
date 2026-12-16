@@ -161,6 +161,11 @@ void Link::send_hints() {
 
 void Link::place(const std::string& where) {
     if(where.empty()) return;
+    // "dungeon:<floor>:<cell>": the same floor is the same place.
+    auto floor_of=[](const std::string& p) {
+        return p.starts_with("dungeon:") ? p.substr(0,p.rfind(':')) : p;
+    };
+    if(!place_.empty() && where.starts_with("dungeon:") && floor_of(where)==floor_of(place_)) return;
     place_=where;
     if(online_ && network_ && place_!=place_sent_) { network_->set_place(place_); place_sent_=place_; }
 }
