@@ -13,7 +13,7 @@ namespace psmodern::app {
 // changed, asks for a ROM while none is remembered, then runs the start screen
 // in a new window left in display. Returns verified session ROMs, or nothing when
 // the player cancels or quits. A game started from RANDOMIZER carries its
-// settings (milestone 26); one started from ARCHIPELAGO carries the slot to
+// settings (the randomizer branch); one started from ARCHIPELAGO carries the slot to
 // play, whose folder holds its placement and state (ap/).
 struct LauncherChoice {
     SessionRoms session;

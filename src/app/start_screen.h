@@ -20,7 +20,7 @@ enum class StartAction { none,play,choose,controls,language,open_saves,quit,tran
 class StartScreen {
 public:
     // The cursor starts on selected when it is an entry, else on the first.
-    // show_randomizer adds RANDOMIZER under PLAY (milestone 26); show_archipelago
+    // show_randomizer adds RANDOMIZER under PLAY (the randomizer branch); show_archipelago
     // adds ARCHIPELAGO under it (the Archipelago layer, ap/).
     explicit StartScreen(const RomList& list,StartAction selected=StartAction::none,bool show_open_saves=true,bool show_translation=false,
                          bool show_randomizer=false,bool show_archipelago=false);
