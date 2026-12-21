@@ -2,6 +2,20 @@
 
 English | [Português (Brasil)](README.pt-BR.md)
 
+> [!NOTE]
+> **This is PhantasyStarModern-AP, the [Archipelago](https://archipelago.gg)
+> edition of PSModern.** It adds an Archipelago client to the game (choose
+> ARCHIPELAGO on the start screen) and the apworld in
+> [`ap/apworld`](ap/apworld): see the
+> [player guide](ap/apworld/psmodern/docs/en_Phantasy%20Star%20(PSModern).md)
+> and the [developer notes](ap/README.md). A PopTracker pack with automatic
+> tracking lives in
+> [PhantasyStarModern-AP-Poptracker](https://github.com/Hinaloth/PhantasyStarModern-AP-Poptracker).
+> It builds on the item randomizer of
+> [psmodern-randomizer-and-qol](https://github.com/Hinaloth/psmodern-randomizer-and-qol)
+> and on [PSModern](https://github.com/carbiecarbie/psmodern), whose
+> introduction follows.
+
 [![CI](https://github.com/carbiecarbie/psmodern/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/carbiecarbie/psmodern/actions/workflows/ci.yml?query=branch%3Amain)
 [![Latest release](https://img.shields.io/github/v/release/carbiecarbie/psmodern)](https://github.com/carbiecarbie/psmodern/releases)
 [![License: GPL-3.0-or-later](https://img.shields.io/github/license/carbiecarbie/psmodern)](LICENSE)
