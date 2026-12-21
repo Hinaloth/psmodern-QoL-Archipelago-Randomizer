@@ -132,3 +132,22 @@ caves and Dezoris without Luveno's ship (maintainer decisions). Then, local:
 Sopia (its leader and the buried Mirror Shield) by either way with the Gas
 Shield. The complete suite ran on the Archipelago branch,
 which holds both commits; this branch's own build was cleaned for disk.
+
+## The Archipelago edition (branch `ap`)
+
+PhantasyStarModern-AP 1.0.0 (2026-12-21): `ap` is pushed as `main` of
+https://github.com/Hinaloth/PhantasyStarModern-AP at `91e8b57` (apworld
+1.0.0, GPLv3, README about the Archipelago edition). The PopTracker pack
+1.0.0 is `main` of https://github.com/Hinaloth/PhantasyStarModern-AP-Poptracker
+(`ace925a`). This session could neither create GitHub releases nor push
+tags; the maintainer publishes both `v1.0.0` releases by hand from
+`D:\PSMODERN-AP\release-1.0.0` (Windows zip with licences and CA bundle,
+`psmodern.apworld`, the YAML template, `psm.zip`, the notes).
+
+Checked: the complete suite (the 16 environment-only failures as before),
+the client tests on both cartridges, the client and link checks, the
+apworld's tests on Archipelago 0.6.7, 0.6.8 and 0.6.9-dev, the end-to-end
+check on 0.6.7, and the maintainer's Waimea report (unit tests and fuzzing
+on 0.6.7 and 0.6.8, no failures). Minimum Archipelago version: 0.6.7.
+Deliver the apworld only as `psmodern.apworld` and the pack only as
+`psm.zip` (maintainer decision, 2026-12-21).
