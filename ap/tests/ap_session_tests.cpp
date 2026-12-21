@@ -89,6 +89,30 @@ int main(int argc, char** argv) {
         const auto entry=catalog.item_name_entry(ap::stand_in_item);
         const auto table_name=[&] { return std::string(patched->begin()+static_cast<std::ptrdiff_t>(entry),patched->begin()+static_cast<std::ptrdiff_t>(entry+8)); };
         check(table_name().rfind("AP ITEM",0)==0,"the stand-in starts as AP ITEM in the cartridge's name table");
+        {
+            // Cheap Key Items: a stand-in shop row whose item the server marks
+            // as progression costs 1 meseta; another keeps the cartridge's price.
+            const std::filesystem::path cheap_folder=folder.parent_path()/"ap-cheap";
+            std::filesystem::remove_all(cheap_folder);std::filesystem::create_directories(cheap_folder);
+            ap::Slot cheap_slot;cheap_slot.settings=settings;cheap_slot.settings.cheap_key_items=true;
+            std::vector<const rando::Location*> rows;
+            for(const auto& l:locations) if(l.kind==rando::LocationKind::shop_slot && l.original_item!=rando::item::secrets) rows.push_back(&l);
+            check(rows.size()>=2,"two shop rows to price");
+            std::map<std::uint16_t,ap::Scouted> other{{rows[0]->id,{ap::base_id+0x0F,2,1}},{rows[1]->id,{ap::base_id+0x0F,2,0}}};
+            const auto cheap_placement=ap::build_placement(catalog,cheap_slot,other,1);
+            {std::ofstream out(cheap_folder/"placement.txt");out<<rando::write_placement(catalog,cheap_placement);}
+            ap::SlotState cheap_state;cheap_state.seed_name="cheap";cheap_state.player=1;
+            cheap_state.flags[rows[0]->id]=1;cheap_state.flags[rows[1]->id]=0;
+            cheap_state.save(cheap_folder/"state.txt");
+            ap::SlotStart cheap_start=start;cheap_start.folder=cheap_folder;cheap_start.settings=cheap_slot.settings;
+            const auto cheap_image=rando::patched_session_image(image,catalog,cheap_placement);
+            app::SessionRoms cheap_played;cheap_played.images[0]=cheap_image;
+            const auto cheap_layer=ap::make_layer(cheap_start,roms,cheap_played);
+            auto price=[&](const rando::Location& l) { return (*cheap_image)[l.price]|((*cheap_image)[l.price+1]<<8); };
+            check(price(*rows[0])==1,"Cheap Key Items: a progression stand-in costs 1 meseta");
+            check(price(*rows[1])==(image[rows[1]->price]|(image[rows[1]->price+1]<<8)) && price(*rows[1])!=1,
+                  "another stand-in keeps the cartridge's price");
+        }
 
         auto session=std::make_shared<rando::Session>(catalog,placement,image);
         app::FrameDriver d(patched,app::SaveStore(folder,identify_digest(sha1(image))));

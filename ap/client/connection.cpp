@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ap/client/connection.h"
 #include "ap/client/network.h"
+#include "ap/core/state.h"
 #include <chrono>
 #include <fstream>
 #include <iostream>
@@ -95,7 +96,7 @@ struct Connection::Impl {
         for(const auto& item:items) {
             const auto id=item.location-base_id;
             if(id<0 || id>0xFFFF) { fail("The server sent a location this build does not know."); return; }
-            scouted[static_cast<std::uint16_t>(id)]=Scouted{item.item,item.player};
+            scouted[static_cast<std::uint16_t>(id)]=Scouted{item.item,item.player,item.flags};
         }
         if(scouted.size()>=expected) finish();
     }
@@ -112,6 +113,12 @@ struct Connection::Impl {
             std::filesystem::create_directories(folder);
             write_text(folder/"placement.txt",rando::write_placement(catalog,placement));
             write_text(folder/"archipelago.txt","server "+options.server+"\nslot "+options.slot+"\n");
+            // The scouted items' flags, which set a stand-in shop row's price
+            // with Cheap Key Items, are in the state from the first start on.
+            if(auto state=SlotState::load(folder/"state.txt")) {
+                for(const auto& [id,content]:scouted) state->flags[id]=content.flags;
+                state->save(folder/"state.txt");
+            }
         } catch(const std::exception& e) {
             fail(std::string("The slot's folder cannot be written: ")+e.what());
             return;

@@ -56,11 +56,16 @@ ArchipelagoLayer::ArchipelagoLayer(SlotStart start, Game game, SlotState state, 
         const rando::Catalog catalog(*image.original);
         Entry e{image.patched,catalog.item_name_entry(stand_in_item),catalog.name_end()};
         if(!e.end || e.name+8>bytes.size()) continue;
-        // A stand-in shop row keeps the row's original price.
+        // A stand-in shop row keeps the row's original price, or costs 1
+        // meseta with Cheap Key Items when the server says its item is
+        // progression (for any player: the logic then expects shops to be
+        // affordable before the party is together).
+        const bool cheap=game_.placement().settings.cheap_key_items;
         for(const auto& l:catalog.locations())
             if(l.kind==rando::LocationKind::shop_slot && l.price+1<bytes.size() && game_.stand_in_at(l.id)) {
-                bytes[l.price]=(*image.original)[l.price];
-                bytes[l.price+1]=(*image.original)[l.price+1];
+                const auto flags=state_.flags.find(l.id);
+                if(cheap && flags!=state_.flags.end() && (flags->second&1)) { bytes[l.price]=1; bytes[l.price+1]=0; }
+                else { bytes[l.price]=(*image.original)[l.price]; bytes[l.price+1]=(*image.original)[l.price+1]; }
             }
         entries_.push_back(e);
     }

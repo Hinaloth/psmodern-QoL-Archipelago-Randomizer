@@ -65,6 +65,7 @@ Slot read_slot_data(const std::string& json, const rando::Catalog& catalog, std:
 struct Scouted {
     std::int64_t item=0;
     int player=0;
+    unsigned flags=0;   // the server's item flags (progression 1, useful 2, trap 4)
 };
 // The kinds of location that hold only the slot's own items, kept in place
 // even with Remote Items: the game finds gifts and buried items by the item

@@ -30,8 +30,9 @@ class NPCChecks(Toggle):
 
 
 class CheapKeyItems(Toggle):
-    """An item the ending needs costs 1 meseta in a shop. Off, the logic never expects a purchase
-    before the whole party is together."""
+    """A progression item in a shop costs 1 meseta, whoever it is for (this game's key items and
+    other players' progression items alike). Off, the logic never expects a purchase before the
+    whole party is together."""
     display_name = "Cheap Key Items"
 
 

@@ -106,7 +106,9 @@ owner. Its name follows the chest or fixed fight the game last took up
 Enhanced windows show the full name, every shop row its own; the Classic
 windows (the cartridge's own name table) its first eight letters, uppercase,
 and a shop with two stand-ins shows one name for both. A stand-in in a shop
-keeps the row's original price and sells once. People and joins give nothing
+keeps the row's original price and sells once; with Cheap Key Items it costs 1
+meseta when the server marks its item as progression (the flags of the first
+scout are saved in `state.txt` before the game starts). People and joins give nothing
 for another player's item (the note names it).
 
 Story gifts and buried items hold only the slot's own items (or those of an
