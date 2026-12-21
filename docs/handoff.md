@@ -136,8 +136,9 @@ which holds both commits; this branch's own build was cleaned for disk.
 ## The Archipelago edition (branch `ap`)
 
 PhantasyStarModern-AP 1.0.0 (2026-12-21): `ap` is pushed as `main` of
-https://github.com/Hinaloth/PhantasyStarModern-AP at `91e8b57` (apworld
-1.0.0, GPLv3, README about the Archipelago edition). The PopTracker pack
+https://github.com/Hinaloth/PhantasyStarModern-AP (apworld 1.0.0, GPLv3,
+README about the Archipelago edition, the apworld's setup guide registered as
+its tutorial, which Archipelago's docs test requires). The PopTracker pack
 1.0.0 is `main` of https://github.com/Hinaloth/PhantasyStarModern-AP-Poptracker
 (`ace925a`). This session could neither create GitHub releases nor push
 tags; the maintainer publishes both `v1.0.0` releases by hand from
