@@ -117,7 +117,9 @@ session in Original and Enhanced) and seeded lockstep runs of each
 the branch.
 
 The maintainer played a seed to the ending and accepted each switch in play
-(2026-12-06). One-time shop slots and kept declined chest items are deferred.
+(2026-12-06). Kept declined chest items are deferred. One-time shop slots
+are not needed (maintainer, 2026-12-21): the Archipelago layer already sells
+a location's row once, and a local seed's own items need no such rule.
 Parked: a generation setting to keep or remove the Baya Malay pit that makes
 TRAP necessary, and a replacement for a duplicate Passport.
 
