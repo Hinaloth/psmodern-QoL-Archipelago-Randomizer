@@ -97,6 +97,7 @@ void ArchipelagoLayer::rename(const std::string& full) {
 const app::retro::StandInNames* ArchipelagoLayer::stand_in(const rando::Ram& ram, bool portuguese) {
     try {
         // What the name follows: a new chest or fight, a shop's scene, a chosen row.
+        game_.walking(ram);
         const auto pending=static_cast<std::uint16_t>(ram.peek(0xC2E1)|(ram.peek(0xC2E2)<<8));
         if(!last_pending_ || pending!=*last_pending_) {
             last_pending_=pending;

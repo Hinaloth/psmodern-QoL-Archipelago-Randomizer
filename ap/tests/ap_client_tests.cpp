@@ -253,6 +253,16 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
     check(g.adding(0x28c2,0x1C,state,ram).location==buried.id,"a buried item by its item (00:28C2)");
     check(g.adding(0x2948,0x2E,state,ram).location==std::nullopt,"a chest's add is left to its flag");
     check(g.adding(0x1234,0,state,ram).skip,"an item 0 is never added");
+    // A row chosen but not bought is forgotten once the party walks again, so
+    // it cannot name a later chest or gift.
+    g.shop_choice(static_cast<std::uint32_t>(shop.item_operands.front()),0x21);
+    check(g.chosen_row()==shop.id,"the chosen row is remembered in the shop");
+    {
+        FakeRam in_shop(image); in_shop.poke(0xC202,0x0D);
+        g.walking(in_shop); check(g.chosen_row()==shop.id,"still in the shop's scene: remembered");
+        FakeRam walking(image); walking.poke(0xC202,0x0A);
+        g.walking(walking); check(!g.chosen_row(),"walking a dungeon again: forgotten");
+    }
     g.shop_choice(static_cast<std::uint32_t>(shop.item_operands.front()),0x21);
     check(g.adding(0x2c22,0x21,state,ram).location==shop.id,"a shop sale by its row (00:2BE6, then 00:2C22)");
     found=g.found(ram,state);

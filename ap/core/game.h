@@ -94,6 +94,9 @@ public:
     // 00:2BE6: the chosen shop row's item byte, as an image offset when the
     // row is in the cartridge.
     void shop_choice(std::optional<std::uint32_t> row, std::uint8_t item);
+    // A shop row chosen but not bought is forgotten once the party walks again
+    // (place_of() names a place): it must not name later chests or gifts.
+    void walking(const rando::Ram& ram) { if(!place_of(ram).empty()) shop_row_.reset(); }
     // After shop_choice: a note refusing the sale when the row is a stand-in
     // whose location is already found (it is bought once).
     std::optional<std::string> refused_sale(const SlotState& state, bool portuguese) const;
