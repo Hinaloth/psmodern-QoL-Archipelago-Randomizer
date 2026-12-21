@@ -37,6 +37,19 @@ Game::Game(Catalog catalog, Placement placement, Delivery delivery, int player,
         case LocationKind::npc: case LocationKind::join:
             if(l.flag) flagged_.push_back({l.id,l.flag,l.flag_when_zero,false});
             break;
+        case LocationKind::gift: {
+            // A gift handed over as a fight's reward (Dr. Mad's, 01:4A30: the
+            // reward's done flag into $C2E1, its item into $C2DF, then the
+            // fight) is added through the chests' path: found by that flag.
+            if(l.item_operands.empty()) break;
+            const auto [low,high]=std::minmax_element(l.item_operands.begin(),l.item_operands.end());
+            for(std::size_t at=*low;at+5<image.size() && at<=*high+8u;++at)
+                if(image[at]==0x21 && image[at+3]==0x22 && image[at+4]==0xE1 && image[at+5]==0xC2) {
+                    flagged_.push_back({l.id,static_cast<std::uint16_t>(image[at+1]|(image[at+2]<<8)),false,true});
+                    break;
+                }
+            break;
+        }
         default: break;
         }
     }

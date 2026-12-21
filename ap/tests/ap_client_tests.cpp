@@ -310,6 +310,21 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
         check(!t.carry_check(0x28B7,0x24,ts,bag) && !t.adding(0x1234,0x24,ts,bag).location,"an item placed nowhere there asks as always");
     }
     {
+        // Dr. Mad's reward is the fight's (01:4A30): found by its done flag
+        // ($C518), and named while pending like a chest.
+        const auto& mad=first(rando::LocationKind::gift,[](const auto& l) { return l.name=="Dr. Mad's reward"; });
+        ap::Game t(catalog,ap::build_placement(catalog,slot,{{mad.id,{ap::base_id+0x0F,2}}},1),ap::Delivery::remote_items,1,image);
+        ap::SlotState ts; ts.player=1;
+        FakeRam fight(image);
+        check(t.found(fight,ts).empty(),"before the fight Dr. Mad's reward is not found");
+        fight.poke(0xC2E1,0x18); fight.poke(0xC2E2,0xC5);
+        check(t.pending_object(fight)==mad.id,"his reward pending: the opened object is his gift");
+        check(t.adding(0x2948,ap::stand_in_item,ts,fight).skip,"the stand-in reward is not added to the bag");
+        fight.poke(0xC518,0xFF);
+        const auto won=t.found(fight,ts);
+        check(won.size()==1 && won.front()==mad.id,"once won, the reward's flag finds it");
+    }
+    {
         // Tajim (01:5438) refuses at once when Noah wears the item he gives: an
         // equipped item is not in the bag, so the carry check never hears of it.
         const auto& tajim=first(rando::LocationKind::gift,[](const auto& l) { return l.name=="Tajim's reward"; });
