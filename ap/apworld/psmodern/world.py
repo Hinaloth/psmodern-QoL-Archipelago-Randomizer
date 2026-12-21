@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from BaseClasses import ItemClassification, LocationProgressType, Region
+from BaseClasses import ItemClassification, LocationProgressType, Region, Tutorial
 from Fill import fill_restrictive
 from worlds.AutoWorld import WebWorld, World
 
@@ -19,6 +19,15 @@ from .options import PSModernOptions
 
 class PSModernWeb(WebWorld):
     game = items.GAME
+    tutorials = [Tutorial(
+        "Multiworld Setup Guide",
+        "A guide to setting up Phantasy Star (PSModern) for Archipelago: the game, the apworld, "
+        "the options file and connecting.",
+        "English",
+        "setup_en.md",
+        "setup/en",
+        ["Hinaloth"],
+    )]
 
 
 class PSModernWorld(World):

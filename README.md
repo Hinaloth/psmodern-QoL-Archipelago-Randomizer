@@ -24,6 +24,9 @@ yours are spread across theirs. The goal is to defeat Dark Falz.
 
 ## Setting up
 
+The [setup guide](ap/apworld/psmodern/docs/setup_en.md) covers this in more
+detail, with tracking and troubleshooting.
+
 1. Put `psmodern.apworld` in Archipelago's `custom_worlds` folder. Keep a
    single copy there: two copies of the same world make generation fail.
 2. Make your options file (YAML); the Archipelago Launcher can write a

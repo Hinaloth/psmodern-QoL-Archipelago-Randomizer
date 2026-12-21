@@ -26,6 +26,9 @@ de todos os jogos da sala, e os seus ficam espalhados pelos deles. O objetivo
 
 ## Preparando
 
+O [guia de instalação](ap/apworld/psmodern/docs/setup_en.md) (em inglês)
+explica isto com mais detalhes, com o rastreador e a solução de problemas.
+
 1. Coloque `psmodern.apworld` na pasta `custom_worlds` do Archipelago. Deixe
    só uma cópia ali: duas cópias do mesmo mundo fazem a geração falhar.
 2. Faça seu arquivo de opções (YAML); o Launcher do Archipelago pode escrever
