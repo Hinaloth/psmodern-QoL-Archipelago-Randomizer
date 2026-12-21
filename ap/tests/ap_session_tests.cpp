@@ -8,6 +8,8 @@
 // - a chest's done flag set in play is found, kept in state.txt, unsent;
 // - a story gift's add (00:279F, staged) finds the gift holding that item;
 //   an add of item 0 is skipped and the game goes on;
+// - a gift whose item the party carries already (Bortevo's old man, staged)
+//   is given anyway while its location is unfound;
 // - received items waiting in state.txt arrive one per exploration wait:
 //   the item into the bag, meseta into the purse, each with its note, and
 //   the save's count advances.
@@ -50,7 +52,7 @@ int main(int argc, char** argv) {
         slot.settings=settings;
         std::map<std::uint16_t,ap::Scouted> scouted;
         const auto& locations=catalog.locations();
-        std::optional<std::size_t> chest, gift;
+        std::optional<std::size_t> chest, gift, hover;
         for(std::size_t i=0;i<locations.size();++i) {
             if(!seed.shuffled[i]) continue;
             const auto& c=seed.contents[i];
@@ -60,8 +62,13 @@ int main(int argc, char** argv) {
             scouted[locations[i].id]={item,1};
             if(!chest && locations[i].kind==rando::LocationKind::item_chest && locations[i].record) chest=i;
             if(!gift && locations[i].kind==rando::LocationKind::gift && c.item) gift=i;
+            if(locations[i].name=="Hovercraft") hover=i;
         }
-        check(chest && gift,"a chest and a gift to stage");
+        check(chest && gift && hover && *hover!=*gift,"a chest and two gifts to stage");
+        // The old man in Bortevo gives his item by a jump to 00:279F; this
+        // seed's item for him is the slot's own (a stand-in would be found
+        // by its call, which a jump does not leave).
+        scouted[locations[*hover].id]={ap::base_id+rando::item::hovercraft,1};
         // The chest holds another player's item: the stand-in, named after it.
         scouted[locations[*chest].id]={ap::base_id+0x0F,2};
         const auto placement=ap::build_placement(catalog,slot,scouted,1);
@@ -123,7 +130,7 @@ int main(int argc, char** argv) {
         const auto flag=static_cast<std::uint16_t>(image[locations[*chest].record+2]|(image[locations[*chest].record+3]<<8));
         const auto gift_item=placement.contents[*gift].item;
 
-        std::uint64_t walking=0, first_event=0, note_since=0, gift_at=0, zero_at=0, tajim_at=0, tajim_heard=0;
+        std::uint64_t walking=0, first_event=0, note_since=0, gift_at=0, zero_at=0, tajim_at=0, tajim_heard=0, hover_at=0;
         unsigned scenes=0; int last_mode=-1;
         std::string note_text;
         bool offline_noted=false, item_noted=false, money_noted=false, gift_found=false, zero_skipped=false;
@@ -184,10 +191,32 @@ int main(int argc, char** argv) {
                 stage(gift_item);
             }
             if(gift_at && !gift_found && layer->state().found.count(locations[*gift].id)) gift_found=true;
+            // Bortevo's old man (01:5566) after the talk in Casba ($C508) with
+            // Hapsby in the bag and his item already carried (a Hovercraft
+            // received first): he asks 00:282E whether the party carries it
+            // and refuses if so, unless the layer answers "not carried" while
+            // his location is unfound. The host sees that question only if
+            // 00:282E is an observed entry.
+            if(calm && gift_found && !hover_at && n>gift_at+300) {
+                hover_at=n;
+                poke(0xC508,1);
+                const auto count=m.peek(rando::party::inventory_count);
+                poke(static_cast<std::uint16_t>(rando::party::inventory+count),rando::item::hapsby);
+                poke(static_cast<std::uint16_t>(rando::party::inventory+count+1),rando::item::hovercraft);
+                poke(rando::party::inventory_count,static_cast<std::uint8_t>(count+2));
+                auto& cpu=m.cpu();
+                const auto back=cpu.pc.uint16_value;
+                const auto sp=static_cast<std::uint16_t>(cpu.sp.uint16_value-2);
+                poke(sp,back&0xff); poke(static_cast<std::uint16_t>(sp+1),back>>8);
+                cpu.sp.uint16_value=sp; cpu.pc.uint16_value=0x5566;
+            }
             // Tajim (01:5438) with Noah wearing the item he gives: refusing
             // would be one message (258); the duel's party check follows
             // instead, so more messages are heard.
-            if(calm && gift_found && !tajim_at && n>gift_at+300) {
+            // The old man's gift leaves the party in a scene, where Tajim
+            // talks too: any quiet frame of the main loop will do.
+            const bool quiet=first_event && m.peek(0xC2D3)==0 && !m.depth() && m.cpu().pc.uint16_value==0x0055 && !d.rando_notice();
+            if(quiet && hover_at && !tajim_at && n>hover_at+300) {
                 tajim_at=n; tajim_heard=session->messages_heard();
                 poke(0xC43B,m.peek(0x543D));
                 auto& cpu=m.cpu();
@@ -205,6 +234,15 @@ int main(int argc, char** argv) {
         check(gift_found,"the staged gift is found by its item");
         std::cout<<"Tajim staged at "<<tajim_at<<": "<<(session->messages_heard()-tajim_heard)<<" messages\n";
         check(tajim_at && session->messages_heard()>=tajim_heard+2,"Tajim does not refuse an item Noah wears while his location is unsent");
+        std::cout<<"Hovercraft staged at "<<hover_at<<"\n";
+        // The gift leaves the party in a scene to the end of the recording; in
+        // play the walk back onto Bortevo's map comes next, and its
+        // exploration wait collects what the add found.
+        {
+            Peek ram(m);
+            layer->service(ram,false,rec.frames);
+        }
+        check(layer->state().found.count(locations[*hover].id),"Bortevo's old man gives his item, carried already, while his location is unfound");
         check(item_noted && money_noted,"the received items are noted with their sender");
         bool in_bag=false;
         for(unsigned k=0;k<m.peek(rando::party::inventory_count);++k) in_bag|=m.peek(static_cast<std::uint16_t>(rando::party::inventory+k))==0x0F;
