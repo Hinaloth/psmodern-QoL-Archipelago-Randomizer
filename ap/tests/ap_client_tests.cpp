@@ -310,6 +310,20 @@ void game_side(const rando::Catalog& catalog, const std::vector<std::uint8_t>& i
         check(!t.carry_check(0x28B7,0x24,ts,bag) && !t.adding(0x1234,0x24,ts,bag).location,"an item placed nowhere there asks as always");
     }
     {
+        // Gifts holding stand-ins (one item for all) are told apart by where
+        // their code calls 00:279F: the Torch trade returns to 01:5424.
+        const auto& nekise=first(rando::LocationKind::gift,[](const auto& l) { return l.name=="Nekise's gift"; });
+        const auto& torch=first(rando::LocationKind::gift,[](const auto& l) { return l.name=="Torch trade"; });
+        ap::Game t(catalog,ap::build_placement(catalog,slot,{{nekise.id,{ap::base_id+0x0F,2}},{torch.id,{ap::base_id+0x10,2}}},1),
+                   ap::Delivery::remote_items,1,image);
+        ap::SlotState ts; ts.player=1;
+        FakeRam bag(image);
+        check(t.adding(0x5424,ap::stand_in_item,ts,bag).location==torch.id,"the Torch trade's stand-in is the Torch trade's");
+        ts.found.insert(torch.id);
+        check(!t.adding(0x5424,ap::stand_in_item,ts,bag).location,"once sent it is not sent again");
+        check(t.adding(0x4910,ap::stand_in_item,ts,bag).location==nekise.id,"Nekise's by his own call");
+    }
+    {
         // Dr. Mad's reward is the fight's (01:4A30): found by its done flag
         // ($C518), and named while pending like a chest.
         const auto& mad=first(rando::LocationKind::gift,[](const auto& l) { return l.name=="Dr. Mad's reward"; });

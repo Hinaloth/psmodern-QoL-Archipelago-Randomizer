@@ -38,6 +38,20 @@ Game::Game(Catalog catalog, Placement placement, Delivery delivery, int player,
             if(l.flag) flagged_.push_back({l.id,l.flag,l.flag_when_zero,false});
             break;
         case LocationKind::gift: {
+            // A gift whose code calls 00:279F right after its item (Torch trade,
+            // 01:5421) is known by that call's return address: a stand-in, the
+            // same item for many gifts, cannot tell them apart. Gifts that jump
+            // there instead are told apart by their carry check (asked_).
+            for(const auto op:l.item_operands)
+                for(std::size_t p=op;p<op+24u && p+2<image.size() && p<0x8000;++p)
+                    if((image[p]==0xCD || image[p]==0xC3) && image[p+1]==0x9F && image[p+2]==0x27) {
+                        if(image[p]==0xCD) {
+                            const auto back=static_cast<std::uint16_t>(p+3);
+                            if(gives_.count(back)) gives_[back]=0xFFFF;      // shared: no use
+                            else gives_[back]=l.id;
+                        }
+                        p=op+24u;
+                    }
             // A gift handed over as a fight's reward (Dr. Mad's, 01:4A30: the
             // reward's done flag into $C2E1, its item into $C2DF, then the
             // fight) is added through the chests' path: found by that flag.
@@ -141,6 +155,10 @@ Game::Add Game::adding(std::uint16_t back, std::uint8_t item, const SlotState& s
     }
     const auto kind=back==buried_return ? LocationKind::search : LocationKind::gift;
     const auto& locations=catalog_.locations();
+    if(const auto give=gives_.find(back);give!=gives_.end() && give->second!=0xFFFF) {
+        if(unfound(give->second)) { add.location=give->second; events_.push_back(give->second); }
+        return add;
+    }
     if(asked)
         if(const auto i=index_of(*asked);i && locations[*i].kind==kind && placement_.contents[*i].item==item && unfound(*asked)) {
             add.location=*asked;

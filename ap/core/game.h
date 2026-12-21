@@ -32,6 +32,7 @@
 #include "ap/core/state.h"
 #include "rando/session.h"
 #include <array>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -163,6 +164,7 @@ private:
     struct Flagged { std::uint16_t location; std::uint16_t flag; bool when_zero; bool chest; bool locked=false; };
     std::vector<Flagged> flagged_;                   // chests, fights, people and joins of the slot
     std::vector<std::uint16_t> events_;              // gifts, buried items and shop slots found by adding()
+    std::map<std::uint16_t,std::uint16_t> gives_;    // a gift's call to 00:279F: its return address -> the gift
     std::optional<std::uint16_t> shop_row_;          // the shop slot chosen at 00:2BE6
     std::optional<std::uint16_t> asked_;             // the gift or buried item whose carry check asked last
     bool unfound(std::uint16_t location, const SlotState& state) const;
