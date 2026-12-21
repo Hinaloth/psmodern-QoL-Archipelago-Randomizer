@@ -31,8 +31,17 @@ Enhanced ones). Story gifts and buried items only hold your own items.
   been recruited in Maharu Cave, which takes the Governor's Letter (and needs
   the Road Pass and the Passport). Having Lutz in the party is not enough:
   with Progressive Companions he can join from anywhere, but the manhole stays
-  shut until that event. The Hovercraft reaches the same lands by water. The
-  logic counts both ways from apworld 0.9.0.
+  shut until that event. The Hovercraft alone reaches the same lands by
+  water, and is the only way to the lost island's tower and Drasgow's
+  dungeon.
+- **Uzo, Casba and Dezoris open with Luveno's ship, or by sea.** Besides the
+  ship, the Road Pass, the Passport and the Hovercraft reach Uzo, Casba,
+  Casba Cave and Tajim's Cave: take the spaceport to Paseo and go round
+  Motavia's sea. Dezoris is then reached from Uzo. Sopia also needs the Gas
+  Shield, whichever way you came, and the Mirror Shield buried on the lake's
+  island can only be dug up after Sopia's leader has spoken.
+- **Bortevo's Hovercraft** is given only after Casba's villager has told of
+  it, and with Hapsby in your bag.
 - **Luveno's ship before the Land Rover** cuts Paseo, its shops and palace
   passageway, and Maharu Cave off until you have the Land Rover, or the
   Hovercraft, which gets there by water. The Land Rover is never placed
@@ -52,6 +61,10 @@ Enhanced ones). Story gifts and buried items only hold your own items.
 - **The hint people** (with NPC checks): Uzo's and Casba's villagers, Sopia's
   leader and Eppi's elder each tell where one of your progression items is,
   in any world, and the hint is added to the room.
+- **Bring a way home to the floating castle.** As in the original game, after
+  the fight with Lassic you need a way back down: the Flute takes you out of
+  the castle, but you still need the FLY spell or a Transer to get home and
+  finish the game. Without one you are stuck there.
 
 - **Item colours.** Item names show their importance in the usual
   Archipelago colours (progression purple, useful blue, filler cyan, trap
