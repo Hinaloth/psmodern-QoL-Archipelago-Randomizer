@@ -19,7 +19,10 @@ Requirement entrance(unsigned area, unsigned floor, unsigned cell) {
         switch(floor) {
         case 0: return cell==0xDC ? Requirement::always() : palma_east();  // Odin's cave; the Gothic passage
         case 1: return palma_east();                                        // Dr. Luveno's hideout
-        case 4: return palma_east();                                        // Medusa's tower
+        // Medusa's tower: the pit at 5Ah on floor 1 drops to B1, whose way back
+        // up is behind locked doors, so the party needs the Dungeon Key or a
+        // way out (maintainer, 2026-12-27; seed 6741003181 trapped a player).
+        case 4: return palma_east()&(Requirement::all({dungeon_key})|way_out());
         // Baya Malay: Noah's and Myau's spells (sheet), the hovercraft over the
         // lava (walkthroughs).
         case 11: return palma_east(noah+myau+ItemSet{hovercraft});

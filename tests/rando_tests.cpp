@@ -4,12 +4,15 @@
 // logic on the original placement, thousands of seeds (beatable, repeatable,
 // the same items moved), and the image patch.
 #include "game/automap.h"
+#include "game/dungeon.h"
 #include "game/dungeon_tables.h"
 #include "rando/patch.h"
 #include "rando/session.h"
 #include "rom/rom.h"
 #include "rom/sha1.h"
 #include <algorithm>
+#include <bitset>
+#include <deque>
 #include <cctype>
 #include <iostream>
 #include <map>
@@ -58,6 +61,103 @@ void hovercraft_gates() {
     check(gate::entrance(2,43,0).met(sea) && gate::entrance(2,43,0).met(ship) && gate::shop(24).met(sea) && gate::shop(20).met(sea),
           "Dezoris, Uzo and Casba by the sea or the ship");
     check(!gate::entrance(2,43,0).met(ItemSet{road_pass,passport}),"Dezoris needs more than the spaceport");
+}
+// Pits are the only one-way moves in the dungeons (every staircase has its
+// partner, opened doors stay open). This walks every dungeon a second way, as
+// a referee for the logic: from each entrance, with each set of abilities,
+// every pit the party can step on, and whether it can then reach an exit to the
+// world map with no more than it had. Exactly two pits fail (maintainer,
+// 2026-12-27): Medusa's floor 1 (B1's way up is behind locked doors) and the
+// Laconian Shield dungeon's column at 51h, the original's trap, ending in a
+// sealed room. The logic answers both with a way out.
+void pit_traps(const Memory::Rom& image, const Catalog& catalog) {
+    namespace d=game::dungeon;
+    const game::DungeonTables tables(image);
+    std::vector<std::array<std::uint8_t,256>> layout;
+    for(unsigned f=0;f<d::floor_count;++f) layout.push_back(tables.layout(f));
+    constexpr unsigned key=1, magic=2, disarm=4;
+    auto pit=[&](unsigned f,unsigned c) { return d::object_cell(layout[f][c]) && !tables.object_at(f,c); };
+    struct Walk { std::bitset<d::floor_count*256> seen; bool out=false; };
+    auto walk=[&](unsigned f0,unsigned c0,unsigned ab) {
+        Walk w; std::deque<unsigned> q;
+        auto visit=[&](unsigned f,unsigned c) { if(!w.seen[f*256+c]) { w.seen.set(f*256+c); q.push_back(f*256+c); } };
+        visit(f0,c0);
+        while(!q.empty()) {
+            const unsigned f=q.front()/256, c=q.front()%256; q.pop_front();
+            const auto v=layout[f][c];
+            if(!d::exit_bit(v)) {
+                if(d::kind(v)==d::CellKind::stairs_up && f+1<d::floor_count) visit(f+1,c);
+                if(d::kind(v)==d::CellKind::stairs_down && f>0) visit(f-1,c);
+            }
+            if(pit(f,c)) { if(f>0) visit(f-1,c); if(!(ab&disarm)) continue; }
+            const int next[4]={c>=16 ? int(c)-16 : -1, c<240 ? int(c)+16 : -1, c%16 ? int(c)-1 : -1, c%16<15 ? int(c)+1 : -1};
+            for(const int n:next) {
+                if(n<0) continue;
+                const auto nv=layout[f][n];
+                bool pass=false;
+                switch(d::kind(nv)) {
+                case d::CellKind::floor: case d::CellKind::door: case d::CellKind::fake_wall:
+                case d::CellKind::stairs_up: case d::CellKind::stairs_down: pass=true; break;
+                case d::CellKind::locked_door: pass=(ab&key)!=0; break;
+                case d::CellKind::magic_door: pass=(ab&magic)!=0; break;
+                default: break;
+                }
+                if(d::exit_bit(nv) && !d::object_cell(nv)) {
+                    const auto r=tables.exit_at(f,static_cast<std::uint8_t>(n));
+                    if(pass && (!r || r->kind<d::world_map_kinds_end)) w.out=true;
+                    continue;
+                }
+                if(pass) visit(f,static_cast<unsigned>(n));
+            }
+        }
+        return w;
+    };
+    std::set<std::pair<unsigned,unsigned>> traps;
+    for(const auto& e:catalog.entrances()) {
+        std::vector<Walk> reach;
+        for(unsigned ab=0;ab<8;++ab) reach.push_back(walk(e.floor,e.cell,ab));
+        for(unsigned f=1;f<d::floor_count;++f) for(unsigned c=0;c<256;++c) {
+            if(!pit(f,c)) continue;
+            for(unsigned ab=0;ab<8;++ab)
+                if(reach[ab].seen[f*256+c] && !walk(f-1,c,ab).out) traps.insert({f,c});
+        }
+    }
+    const std::set<std::pair<unsigned,unsigned>> known{{4,0x5A},{48,0x51},{49,0x51},{50,0x51},{51,0x51},{52,0x51}};
+    check(traps==known,"only Medusa's floor 1 pit and the Laconian Shield dungeon's column can trap a party ("+std::to_string(traps.size())+" pits)");
+
+    // The logic's answers: Medusa's tower needs the Dungeon Key or a way out,
+    // the sealed room's chest a way out.
+    using namespace item;
+    auto every_but=[](std::initializer_list<rando::ItemId> left_out) {
+        ItemSet s;
+        for(rando::ItemId id=item::first;id<=item::companion_3;++id)
+            if(std::find(left_out.begin(),left_out.end(),id)==left_out.end()) s.add(id);
+        return s;
+    };
+    const ItemSet all=every_but({});
+    const ItemSet trapped=every_but({dungeon_key,flute,companion_1,companion_3});
+    const ItemSet no_exit=every_but({flute,companion_1,companion_3});
+    unsigned medusa=0, sealed=0;
+    for(const auto& l:catalog.locations()) {
+        if(l.region_en=="Medusa's Tower") {
+            ++medusa;
+            check(!l.requirement.met(trapped),l.name+" in Medusa's Tower needs the Dungeon Key or a way out");
+        }
+        if(l.floor==47 && l.cell==0x73 && l.kind!=LocationKind::shop_slot) {
+            ++sealed;
+            check(!l.requirement.met(no_exit) && l.requirement.met(no_exit|ItemSet{flute}),"the sealed room's chest needs a way out");
+        }
+    }
+    check(medusa>0,"Medusa's Tower has locations");
+    const auto gate=gate::entrance(0,4,0xD8);
+    check(!gate.met(ItemSet{hovercraft}),"the Hovercraft alone no longer opens Medusa's Tower");
+    for(const ItemSet way:{ItemSet{dungeon_key},ItemSet{flute},ItemSet{companion_1},ItemSet{companion_3}})
+        check(gate.met(ItemSet{hovercraft}|way),"the Hovercraft and a key or a way out open it");
+    check(!all.empty(),"items to test with");
+    std::cout<<"pit traps: "<<traps.size()<<" pits, "<<medusa<<" Medusa locations and "<<sealed<<" sealed-room chest checked\n";
+    // The seed that trapped a player (2026-12-27) is still made, and beatable.
+    const auto s=Settings::parse("6741003181-stock-1-0-1-0-filled");
+    check(s.has_value() && beatable(catalog,generate(catalog,*s)),"seed 6741003181 is made and beatable");
 }
 // Sopia's leader and the Mirror Shield buried on the lake's island (whose dig
 // checks the leader's story byte): the Gas Shield, by the ship or by the sea.
@@ -231,6 +331,7 @@ void with_cartridge(const Memory::Rom& image) {
     xp_session(image,catalog);
     paseo_locations(image,catalog);
     sopia_locations(catalog);
+    pit_traps(image,catalog);
     std::map<LocationKind,int> kinds;
     for(const auto& l:locations) {
         ++kinds[l.kind];

@@ -52,6 +52,16 @@ Enhanced ones). Story gifts and buried items only hold your own items.
 - **Key items cannot be sold or dropped** (the Cake, the Passport, the Gas
   Shield, the Laconian gear, among others), since a seed has one copy of each
   and it may sit anywhere. A shop selling one sells it once.
+- **A way out of a dungeon** is the Flute (never used up), or Myau's or
+  Noah's EXIT spell. The Escaper only flees battles, and the Transer and FLY
+  work only outside a dungeon. Medusa's Tower needs the Dungeon Key or a way
+  out: a pit on its floor 1 drops you to B1, whose way up is behind locked
+  doors. The Flute is a key item, so it cannot be sold or dropped. EXIT is
+  Myau's third field spell and Noah's second, so a young Myau or Noah may not
+  know it yet; the logic only asks for them.
+- **The Laconian Shield dungeon's pit is a trap**, as in the original: the man
+  at the entrance sends you down a column of pits into a sealed room. Its
+  chest only counts once you have a way out.
 - **Myau's TRAP**, which removes a pit, is her second field spell, learned at
   level 15. Four chests lie behind pits: Baya Malay floor 7 (17h), Fort
   Guaron floor 1 (99h) and Corona Tower floor 2 (45h and 4Bh). The logic only

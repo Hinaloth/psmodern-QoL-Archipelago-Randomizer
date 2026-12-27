@@ -58,6 +58,11 @@ inline constexpr ItemSet by_sea{road_pass,passport,hovercraft};
 inline Requirement motavia_far(ItemSet also={}) { return spaceship(also)|Requirement::all(by_sea|also); }
 // A magic door: the Miracle Key, or Noah's spell.
 inline Requirement magic() { return Requirement::all({miracle_key})|Requirement::all(noah); }
+// A way out of a dungeon, the field effect at 00:2064: the Flute (never used
+// up), or the EXIT of Myau (her third field spell) or of Noah (his second).
+// The Escaper only flees battles and the Transer and FLY work only outside a
+// dungeon (00:2140), so neither counts.
+inline Requirement way_out() { return Requirement::all({flute})|Requirement::all(myau)|Requirement::all(noah); }
 // Eppi, in the forest: found with the Compass, or reached by Land Rover
 // (maintainer's play-test, 2026-12-04).
 inline Requirement eppi() { return Requirement::all({compass})|Requirement::all({land_rover}); }

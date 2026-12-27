@@ -211,6 +211,10 @@ Catalog::Catalog(std::span<const std::uint8_t> image) {
         // Camineet's small dungeon once Eppi's elder has spoken.
         if(floor==0 && cell==0x36) l.requirement=l.requirement&ItemSet{alsulin};
         if(floor==2 && cell==0x17) l.requirement=l.requirement&gate::eppi();
+        // The Laconian Shield dungeon's trap, as the original means it: the
+        // pits at 51h from its top floor end in a sealed room around this chest,
+        // left only by a way out (maintainer, 2026-12-27).
+        if(floor==47 && cell==0x73) l.requirement=l.requirement&gate::way_out();
         const auto where=dungeon_place(l.entrances,floor);
         l.region_en=where.en; l.region_pt=where.pt;
         const std::string spot=" at "+hex2(cell);

@@ -68,6 +68,28 @@ follows the maintainer's logic sheet. Among its rules:
   (maintainer's play-test, 2026-12-04): its shop, its elder and the Dungeon
   Key chest that the elder opens.
 - The Laerma nuts need a Laconian Pot besides the one Myau's trade takes.
+- Medusa's Tower needs the Dungeon Key or a way out of a dungeon (maintainer,
+  2026-12-27). Its floor 1 has a pit at `5Ah` in a corridor any party may walk;
+  it drops to B1, whose way back up passes locked doors. The original never
+  meets it without the key; a seed that sent a player there with the
+  Hovercraft alone (seed `6741003181`) left him stranded.
+- The Laconian Shield dungeon's pits at `51h` fall from its top floor to a
+  sealed room on floor 1, the trap the original sets on purpose (a man at the
+  entrance sends you there). The room's chest (`73h`) needs a way out.
+- A way out of a dungeon is the field effect at `00:2064`: the Flute, which is
+  never used up, or the EXIT spell of Myau (her third field spell) or Noah
+  (his second); the spell lists are at `00:1DEF`, the effects at `00:1DFE`. The
+  Escaper only flees battles (refused outside one, and kept), and the Transer
+  and FLY (`00:2140`) work only outside a dungeon, so neither counts. The Flute
+  being in the logic, a seed keeps it: it cannot be sold or dropped.
+
+**Checked by a test.** Pits are the only one-way moves in the dungeons: every
+staircase has its partner one floor away in the same cell, and an opened door
+stays open. `rando_tests` walks every dungeon from each entrance with every
+set of abilities (the Dungeon Key, magic doors, Myau's TRAP), finds each pit
+the party can step on, and checks that it can still reach an exit to the world
+map with no more than it had. Only the two pits above fail, and the logic
+answers both.
 
 **ROM static, maintainer's play-test (2026-12-15).** The way to Gothic is the
 manhole in location 5 (tile `4Ch`), which opens only once `$C506` is non-zero
