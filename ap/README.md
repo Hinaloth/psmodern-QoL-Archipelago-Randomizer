@@ -127,8 +127,8 @@ is not in it); until his spot is sent, the client lets that check go on to
 the bag's, so the duel and the gift come all the same.
 
 **Item colours.** An item's name is shown in the colour of its importance, as
-the server flags it, in the Archipelago scheme: progression purple, useful
-blue, filler cyan, trap salmon. This holds for the slot's own items and other
+the server flags it: progression gold, useful blue, filler grey, trap red
+(maintainer decision, 2026-12-27; `src/app/retro_font.h`). This holds for the slot's own items and other
 players' alike: in the notes ("Sent …", "Received …", "Bag full …", hints)
 in both window styles, and in the Enhanced windows in the message that names
 an item (what a chest, a fight, a person or a shop gives) and in every shop

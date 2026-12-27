@@ -85,9 +85,9 @@ Enhanced ones). Story gifts and buried items only hold your own items.
   home** (Options, Quality of life): confirmed twice, it takes the party out of
   any dungeon to Alis's home in Camineet.
 
-- **Item colours.** Item names show their importance in the usual
-  Archipelago colours (progression purple, useful blue, filler cyan, trap
-  salmon), your own items and other players' alike, in the notes and, with
+- **Item colours.** Item names show their importance in colour
+  (progression gold, useful blue, filler grey, trap red), your own items and
+  other players' alike, in the notes and, with
   the Enhanced windows, in the game's messages and shop rows. The Classic
   windows do not support coloring item names.
 - **Uncoloured shop rows are not checks.** Only a shop row that is a location

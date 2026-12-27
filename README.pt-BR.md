@@ -87,8 +87,9 @@ As opções do YAML são os ajustes do randomizador acima, com os nomes em ingl�
 Local Items (padrão) deixa seus próprios itens no seu mundo, como no
 randomizador; Remote Items põe um substituto em cada local, e todos os seus
 itens vêm do servidor. Um item de outro jogador aparece como um substituto com
-o nome dele. Com as janelas Aprimoradas, os nomes dos itens ganham as cores do
-Archipelago (progressão roxo, útil azul, comum ciano, armadilha salmão).
+o nome dele. Os nomes dos itens mostram sua importância em cores (progressão
+dourado, útil azul, comum cinza, armadilha vermelho) nas notas e, com as
+janelas Aprimoradas, nas mensagens do jogo e nas lojas.
 
 O jogo continua se o servidor cair: o que você encontra fica guardado e é
 enviado quando ele voltar a responder, mesmo depois de reiniciar, e **PLAY

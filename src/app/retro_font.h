@@ -53,9 +53,11 @@ int text_width(std::string_view line);
 // Archipelago (ap/core/slot.h, toned()): private-use code points U+E001 to
 // U+E004 draw the following letters in an item's tone (progression, useful,
 // filler, trap) and U+E000 returns to the line's own colour. They take no
-// room; a plain line never holds them.
-inline constexpr std::uint32_t tone_progression=0xffaf99ef, tone_useful=0xff6d8be8,
-                               tone_filler=0xff00eeee, tone_trap=0xfffa8072;
+// room; a plain line never holds them. Progression gold, useful blue, filler
+// grey, trap red (maintainer decision, 2026-12-27); the gold is deeper than a
+// selected row's and the grey more neutral than an unavailable row's.
+inline constexpr std::uint32_t tone_progression=0xffffbe1f, tone_useful=0xff6d8be8,
+                               tone_filler=0xffb4b4b4, tone_trap=0xffff4d4d;
 bool tone_marker(char32_t code);
 // `name` in tone 1 to 4 (each word between its marker and U+E000); 0: as it is.
 std::string toned(std::string_view name, unsigned tone);

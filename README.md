@@ -86,8 +86,9 @@ called Standard there), plus **Item Delivery**:
 Local Items (default) keeps your own items in your world, as in the
 randomizer; Remote Items puts a stand-in at every location, and all your items
 come from the server. Another player's item shows as a stand-in named after
-it. With the Enhanced windows, item names take the Archipelago colours
-(progression purple, useful blue, filler cyan, trap salmon).
+it. Item names show their importance in colour (progression gold, useful
+blue, filler grey, trap red) in the notes and, with the Enhanced windows, in
+the game's messages and shop rows.
 
 The game keeps playing if the server drops: what you find is kept and sent
 when it answers again, even after restarting, and **PLAY OFFLINE (LAST SLOT)**
