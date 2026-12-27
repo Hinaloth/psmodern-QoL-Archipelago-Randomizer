@@ -136,7 +136,8 @@ which holds both commits; this branch's own build was cleaned for disk.
 ## The fused randomizer and Archipelago edition
 
 Upstream refused PR #14 (2026-12-27), so the Archipelago edition was folded
-into psmodern-randomizer-and-qol: the fork's `randomizer` and `main` were
+into the fork, since renamed psmodern-QoL-Archipelago-Randomizer (it was
+psmodern-randomizer-and-qol): its `randomizer` and `main` were
 fast-forwarded to `ap`, which held every randomizer commit (no merge). Local
 `randomizer` and `ap` stay equal; work happens in the `ap` worktree (it has
 the build) and is fast-forwarded to both. PhantasyStarModern-AP is to be

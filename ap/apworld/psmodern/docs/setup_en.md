@@ -3,7 +3,7 @@
 ## Required software
 
 - PSModern with the randomizer and the Archipelago client: the Windows zip from the
-  [psmodern-randomizer-and-qol releases](https://github.com/Hinaloth/psmodern-randomizer-and-qol/releases).
+  [psmodern-QoL-Archipelago-Randomizer releases](https://github.com/Hinaloth/psmodern-QoL-Archipelago-Randomizer/releases).
   On other systems, build it from source (see the repository's README).
 - `psmodern.apworld`, from the same release.
 - [Archipelago](https://github.com/ArchipelagoMW/Archipelago/releases) 0.6.7 or later.
