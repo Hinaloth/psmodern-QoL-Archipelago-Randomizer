@@ -58,7 +58,7 @@ lista de onde foi parar cada coisa; uma versão mais nova nunca muda os itens de
 uma semente já começada. As mesmas sementes começam pela linha de comando com
 `--randomizer <semente>` ([detalhes](docs/player-controls.md), em inglês).
 
-O randomizador e o mundo do Archipelago usam uma só lógica: as regras do
+O randomizador e o mundo do Archipelago usam a mesma lógica: as regras do
 apworld são exportadas do próprio código do randomizador e conferidas com ele,
 então uma regra que muda para um muda para os dois.
 
@@ -87,9 +87,9 @@ As opções do YAML são os ajustes do randomizador acima, com os nomes em ingl�
 Local Items (padrão) deixa seus próprios itens no seu mundo, como no
 randomizador; Remote Items põe um substituto em cada local, e todos os seus
 itens vêm do servidor. Um item de outro jogador aparece como um substituto com
-o nome dele. Os nomes dos itens mostram sua importância em cores (progressão
-dourado, útil azul, comum cinza, armadilha vermelho) nas notas e, com as
-janelas Aprimoradas, nas mensagens do jogo e nas lojas.
+o nome dele. Com as janelas Aprimoradas, os nomes dos itens ganham as cores do
+Archipelago (progressão: dourado, útil: azul, comum: cinza, armadilha:
+vermelho).
 
 O jogo continua se o servidor cair: o que você encontra fica guardado e é
 enviado quando ele voltar a responder, mesmo depois de reiniciar, e **PLAY
@@ -103,9 +103,11 @@ itens, locais e de onde você está, fica em
 
 ## Qualidade de vida
 
-Ficam em **Opções**, **Qualidade de vida**, além das opções do próprio
-PSModern. Funcionam em qualquer jogo, com ou sem randomizador, e todas começam
-desligadas (Dark Falz em 100%).
+São novas opções de qualidade de vida acrescentadas por esta versão para
+ajudar a jogar nos modos Aleatorizador e Archipelago. Ficam em **Opções**,
+**Qualidade de vida**, além das opções originais do próprio PSModern. Funcionam
+em qualquer jogo, com ou sem randomizador, e todas começam desligadas (Dark
+Falz em 100%).
 
 | Opção | O que faz |
 | --- | --- |
@@ -116,7 +118,7 @@ desligadas (Dark Falz em 100%).
 | Paredes falsas | O automapa hachura as passagens escondidas do jogo até você atravessá-las. |
 | Alçapões | O automapa mostra os alçapões antes da queda. |
 | Dark Falz | Vida e ataque dele em 100%, 75%, 50% ou 25% dos do cartucho. |
-| Voltar para casa | Uma ação, confirmada duas vezes: o grupo sai de qualquer masmorra e chega perto da casa de Alis, em Camineet, onde o FLY o deixaria. Uma saída para qualquer travamento. |
+| Voltar para casa | Tira o grupo de qualquer masmorra e o leva para perto da casa de Alis, em Camineet. Uma saída de emergência para qualquer travamento. |
 
 <p align="center">
   <img src="docs/images/options-pages.png" alt="A página Qualidade de vida em Voltar para casa, a página Jogabilidade e a página Imagem e som em português">
@@ -125,45 +127,35 @@ desligadas (Dark Falz em 100%).
 Os [controles](docs/player-controls.md#in-game-options) (em inglês) descrevem
 cada uma em detalhes.
 
-## O que muda em relação ao original
+## Truques da lógica que vale conhecer
 
-Um jogo randomizado segue as regras do original, mas os itens podem chegar em
-qualquer ordem que a lógica permita, e algumas regras tiveram de ser definidas
-para isso. Espere o seguinte:
+Um jogo randomizado (no Archipelago ou sozinho) pode exigir conhecimentos do
+jogador que não são óbvios. A lógica não foi feita em torno de truques de
+speedrun, mas algumas coisas ainda precisam ser levadas em conta antes de se
+achar travado:
 
-- **O Hovercraft pode vir primeiro.** Sozinho, ele abre Gothic, Loar, Abion e
-  Bortevo pela água, e é o único caminho para a torre da ilha perdida e a
-  masmorra de Drasgow. A pé, o caminho é o bueiro, que abre com o recrutamento
-  de Noah (Lutz) na caverna Maharu (o Road Pass, o Passport e a carta do
-  Governador), e não com Noah no grupo.
-- **Motavia e Dezoris sem a nave de Luveno.** O Road Pass, o Passport e o
-  Hovercraft chegam a Uzo, Casba e suas cavernas contornando o mar de Motavia a
-  partir de Paseo, e a Dezoris a partir de Uzo. Sopia sempre exige o Gas
-  Shield, e o Mirror Shield da ilha do lago só pode ser desenterrado depois que
-  o líder de Sopia falar.
-- **A nave de Luveno antes do Land Rover** deixa Paseo, suas lojas e a caverna
-  Maharu isoladas até você ter o Land Rover, ou o Hovercraft. Visite-os antes
-  de pegar a nave, se puder.
+- **Motavia e Dezoris sem a nave de Luveno.** Chegar a Paseo com o Hovercraft
+  ou o Land Rover permite ir até Uzo. De lá, você pode usar a Luveno para
+  visitar as partes finais de Palma e também ir a Skure. Note que seu Passport
+  só é tomado quando a nave é obtida pela sequência de eventos original.
 - **O espaçoporto de Palma sem o Road Pass é uma armadilha.** Pelo lado de
   Gothic dá para entrar nele, mas as saídas, para Gothic e para Camineet,
   exigem o Road Pass, e o Passport só leva ao espaçoporto de Paseo, cuja
   entrada para Paseo também exige o Road Pass. Sem ele, só o FLY, um Transer
   ou Voltar para casa tiram você de lá. A lógica nunca manda você para lá sem
   o Road Pass, então a loja e o escritório de passaportes só contam com ele.
+  Os itens de lá ainda podem ser obtidos sem ele com este truque, mas contam
+  como fora da lógica.
 - **Uma saída de masmorra** é a Flute (que nunca se gasta), ou a magia EXIT de
-  Myau ou de Noah. O Escaper só serve para fugir de lutas, e o Transer e o FLY
-  só funcionam fora de masmorras. A torre da Medusa exige a Dungeon Key ou uma
-  saída, porque um alçapão no primeiro andar leva para trás de portas
-  trancadas. O alçapão da masmorra do Escudo Lacônico é a armadilha do
-  original: a sala fechada só conta quando você tem uma saída.
-- **A lógica pede Myau ou Noah, não o nível deles.** TRAP, que desfaz um
-  alçapão, é a segunda magia de campo de Myau (nível 15); EXIT é a terceira
-  dela e a segunda de Noah. Um companheiro novo pode ainda não conhecê-las.
-- **Presentes que você já carrega.** Um presente, vendedor ou ponto enterrado
-  que não daria nada porque você já carrega o item dá o item assim mesmo na
-  primeira vez, para que o local nunca se perca.
+  Myau ou de Noah. Como as magias não são controladas, dois lugares contam a
+  Flute como item exigido pela lógica antes de se esperar o acesso: a torre da
+  Medusa exige ela ou a Dungeon Key, porque um alçapão no primeiro andar leva
+  para trás de portas trancadas. A armadilha original do alçapão da masmorra
+  do Escudo Lacônico faz o item lá embaixo exigir a Flute.
 - **Itens-chave não podem ser vendidos nem largados**, e uma loja vende cada um
-  uma vez só, porque a semente tem uma cópia de cada.
+  uma vez só, porque a semente tem uma cópia de cada. O Passport, que tinha
+  duas cópias no original, agora tem uma só. Os eventos que tomam esses itens
+  continuam a tomá-los normalmente.
 - **Eventos definidos.** O velho de Bortevo só dá o Hovercraft depois que o
   morador de Casba falar dele, com Hapsby na bolsa. As nozes de Laerma pedem um
   segundo Laconian Pot, além do que a troca de Myau leva. O Governador não dá
@@ -172,7 +164,8 @@ para isso. Espere o seguinte:
   comuns. A Flash nunca é embaralhada: as lojas que a vendem continuam
   vendendo.
 - **O castelo voador**, como no original: depois de Lassic, você precisa do FLY
-  ou de um Transer para voltar e terminar o jogo, ou de Voltar para casa.
+  de Alis (8 MP) ou de um Transer para voltar e terminar o jogo. Sem eles, você
+  fica preso no castelo, sem caminho de volta.
 
 O [guia do jogador](ap/apworld/psmodern/docs/en_Phantasy%20Star%20(PSModern).md)
 (em inglês) tem a lista completa, e o

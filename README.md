@@ -57,9 +57,9 @@ list of where everything went; a newer version never moves items under a seed
 you have started. The same seeds start from the command line with
 `--randomizer <seed>` ([details](docs/player-controls.md)).
 
-The randomizer and the Archipelago world share one logic: the apworld's rules
-are exported from the randomizer's own code and checked against it, so a rule
-that changes for one changes for both.
+The randomizer and the Archipelago world share the same logic: the apworld's
+rules are exported from the randomizer's own code and checked against it, so a
+rule that changes for one changes for both.
 
 ## Archipelago
 
@@ -82,13 +82,12 @@ more detail, with tracking and troubleshooting.
    one, then **CONNECT**. Ctrl+V pastes.
 
 The YAML options are the randomizer's settings above (XP as Item's On is
-called Standard there), plus **Item Delivery**:
-Local Items (default) keeps your own items in your world, as in the
-randomizer; Remote Items puts a stand-in at every location, and all your items
-come from the server. Another player's item shows as a stand-in named after
-it. Item names show their importance in colour (progression gold, useful
-blue, filler grey, trap red) in the notes and, with the Enhanced windows, in
-the game's messages and shop rows.
+called Standard there), plus **Item Delivery**: Local Items (default) keeps
+your own items in your world, as in the randomizer; Remote Items puts a
+stand-in at every location, and all your items come from the server. Another
+player's item shows as a stand-in named after it. With the Enhanced windows,
+item names take the Archipelago colours (progression: gold, useful: blue,
+filler: grey, trap: red).
 
 The game keeps playing if the server drops: what you find is kept and sent
 when it answers again, even after restarting, and **PLAY OFFLINE (LAST SLOT)**
@@ -102,9 +101,10 @@ and where you are, lives in
 
 ## Quality of life
 
-These are in **Options**, **Quality of life**, on top of PSModern's own
-options. They work in any game, randomized or not, and all start off (Dark Falz
-at 100%).
+These are new QoLs added by this branch to help with playing in Randomized and
+Archipelago modes. They are found in **Options**, **Quality of life**, on top
+of PSModern's own original options. They work in any game, randomized or not,
+and all start off (Dark Falz at 100%).
 
 | Option | What it does |
 | --- | --- |
@@ -115,7 +115,7 @@ at 100%).
 | Fake walls | The automap hatches the game's hidden passages until you walk through them. |
 | Pitfalls | The automap shows pitfalls before you fall in. |
 | Dark Falz | His HP and attack at 100%, 75%, 50% or 25% of the cartridge's. |
-| Return home | An action, confirmed twice: the party leaves any dungeon and lands by Alis's home in Camineet, as FLY would set it down. A way out of any softlock. |
+| Return home | Takes the party out of any dungeon and lands by Alis's home in Camineet. An emergency way out of any softlock. |
 
 <p align="center">
   <img src="docs/images/options-pages.png" alt="The Quality of life page on Return home, the Gameplay page and the Picture and sound page in Portuguese">
@@ -124,53 +124,45 @@ at 100%).
 The [player controls](docs/player-controls.md#in-game-options) describe each
 one in full.
 
-## What plays differently from the original
+## Some tricks of logic to be aware of
 
-A randomized game follows the original's rules, but items can now come in
-any order the logic allows, and a few rules had to be settled for that. Expect
-these:
+A randomized game (Archipelago as well as solo) can require some player
+knowledge that might not be obvious. Whilst the logic was not built around
+speedrun tricks, some things still need to be taken into account before
+thinking yourself locked:
 
-- **The Hovercraft can come first.** It alone opens Gothic, Loar, Abion and
-  Bortevo by water, and it is the only way to the lost island's tower and
-  Drasgow's dungeon. On foot, the way is the manhole, which opens with Noah's
-  (Lutz's) recruitment in Maharu Cave (the Road Pass, the Passport and the
-  Governor's Letter), not with Noah in the party.
-- **Motavia and Dezoris without Luveno's ship.** The Road Pass, the Passport
-  and the Hovercraft reach Uzo, Casba and their caves by going round Motavia's
-  sea from Paseo, and Dezoris from Uzo. Sopia always needs the Gas Shield, and
-  the Mirror Shield on the lake's island can only be dug up after Sopia's
-  leader has spoken.
-- **Luveno's ship before the Land Rover** cuts Paseo, its shops and Maharu
-  Cave off until you have the Land Rover, or the Hovercraft. Visit them before
-  taking the ship if you can.
+- **Motavia and Dezoris without Luveno's ship.** Getting to Paseo with the
+  Hovercraft or the Land Rover allows you to get to Uzo. From there, you can use
+  the Luveno to visit the later parts of Palma, as well as head to Skure. To
+  note, your Passport will not be taken from you until the ship is logically
+  obtained through the vanilla event sequence.
 - **Palma's spaceport without the Road Pass is a trap.** From Gothic's side
   you can walk into it, but its gates back out, to Gothic and to Camineet,
   need the Road Pass, and the Passport only flies you to Paseo's spaceport,
   whose way into Paseo needs the Road Pass too. Without it, only FLY, a
-  Transer or Return home gets you out. The logic never sends you there
+  Transer or Return home gets you out. Logic will never send you there
   without the Road Pass, so its shop and Passport office count only with it.
+  Items can still be obtained from there without those using this trick, but
+  will be counted as out of logic.
 - **A way out of a dungeon** is the Flute (never used up), or Myau's or
-  Noah's EXIT spell. The Escaper only flees battles, and the Transer and FLY
-  work only outside a dungeon. Medusa's Tower needs the Dungeon Key or a way
-  out, since a pit on its first floor drops you behind locked doors. The
-  Laconian Shield dungeon's pit is the original's trap: its sealed room counts
-  only once you have a way out.
-- **The logic asks for Myau or Noah, not their level.** TRAP, which clears a
-  pit, is Myau's second field spell (level 15); EXIT is her third and Noah's
-  second. A young companion may not know them yet.
-- **Gifts you already carry.** A gift, seller or buried spot that would give
-  nothing because you carry its item gives it anyway the first time, so its
-  check is never lost.
+  Noah's EXIT spell. Since the spells are not gated, it means that two places
+  count the Flute as a logical item required before access can be expected:
+  Medusa's Tower requires either it or the Dungeon Key, since a pit on its
+  first floor drops you behind locked doors. The Laconian Shield dungeon's
+  pit's vanilla trap means the items at its bottom will require it.
 - **Key items cannot be sold or dropped**, and a shop sells each one once,
-  since a seed has one copy of each.
+  since a seed has one copy of each. The Passport, which had two copies in
+  vanilla, now only has one. Events that take those items away still remove
+  them as normal.
 - **Settled events.** Bortevo's old man gives the Hovercraft only after
   Casba's villager has told of it, with Hapsby in the bag. The Laerma nuts need
   a second Laconian Pot besides the one Myau's trade takes. The Governor gives
   nothing once Noah has joined, and Palma's Passport office sells nothing once
   the ship is yours, so both only ever hold everyday items. Flash is never
   shuffled: shops that sell it keep it.
-- **The floating castle**, as in the original: after Lassic you need FLY or a
-  Transer to get home and finish the game, or Return home.
+- **The floating castle**, as in the original: after Lassic you need Alis'
+  FLY (8 MP) or a Transer to get home and finish the game. Without it, you will
+  be stuck in the castle with no way home.
 
 The [player guide](ap/apworld/psmodern/docs/en_Phantasy%20Star%20(PSModern).md)
 has the full list, and the [randomizer chapter](docs/how-it-works/randomizer.md)
