@@ -169,8 +169,9 @@ Options, and Options opening on a single press in towns and on the world map.
 Their README and handoff changes were left out (ours are rewritten tonight);
 the frame driver's `walking_update_` is now upstream's `walking_pass_`.
 
-Next: the maintainer and Claude rewrite the README around the randomizer and
-Archipelago, pointing to PSModern's README for the rest.
+The README (both languages) now presents the fused version: the randomizer,
+Archipelago, the quality-of-life options unique to it and what plays
+differently from the original, pointing to PSModern's README for the rest.
 
 ## The Archipelago edition (branch `ap`)
 
