@@ -316,9 +316,9 @@ int main(int argc, char** argv) {
             const auto named=[](const char* text,unsigned article) {
                 app::TranslationName n; n.name=text; n.article=article; n.parts.push_back({0,text}); return n;
             };
-            pack.added[0].emplace();
-            pack.added[0]->script=app::ScriptId::fr;
-            for(auto* v:{&pack.edited,&pack.literal,&*pack.added[0]}) {
+            auto slot=[&](app::ScriptId id) -> auto& { return pack.variants[static_cast<std::size_t>(id)]; };
+            for(const auto id:{app::ScriptId::en,app::ScriptId::literal,app::ScriptId::fr}) { slot(id).emplace(); slot(id)->script=id; }
+            for(auto* v:{&*slot(app::ScriptId::en),&*slot(app::ScriptId::literal),&*slot(app::ScriptId::fr)}) {
                 v->items.assign(65,named("Thing",1));
                 v->items[0x3B]=named("Gas Mask",1);
                 v->items[0x3A]=named("Amber Eye",2);
@@ -327,14 +327,16 @@ int main(int argc, char** argv) {
                 v->records[record]={{app::TranslationOp::text,"Surprised? A Gas Mask is only 1000 meseta!"}};
             }
             const auto seeded=app::seed_translation(pack,catalog,placement);
-            for(const auto* v:{&seeded->edited,&seeded->literal,&*seeded->added[0]}) {
+            const auto& english=*seeded->script(app::ScriptId::en);
+            const auto& french=*seeded->script(app::ScriptId::fr);
+            for(const auto* v:{&english,seeded->script(app::ScriptId::literal),&french}) {
                 check(v->records[record].front().text=="Surprised? A Gas Mask is only 1000 meseta!","dialogue is left as it is");
                 check(v->items[0x40].name=="Amber Eye" && v->items[0x40].article==2,"Scion's secret is the Amber Eye");
             }
-            check(seeded->edited.items[0x3F].name=="Ally" && seeded->edited.items[0x3F].text(0)=="Ally","the placeholder is Ally");
-            check(seeded->added[0]->items[0x3F].name=="Alli\xc3\xa9" && seeded->added[0]->items[0x3F].article==1,
+            check(english.items[0x3F].name=="Ally" && english.items[0x3F].text(0)=="Ally","the placeholder is Ally");
+            check(french.items[0x3F].name=="Alli\xc3\xa9" && french.items[0x3F].article==1,
                   "a milestone 23 script names the placeholder in its language, with the replaced item's article");
-            check(pack.edited.items[0x40].name=="Thing","the installed pack is left as it was");
+            check(pack.script(app::ScriptId::en)->items[0x40].name=="Thing","the installed pack is left as it was");
         }
         const auto rec=replay::read(std::filesystem::path(argv[2])/"first-dungeon.psrec");
         run(image,rec,argv[3],false);

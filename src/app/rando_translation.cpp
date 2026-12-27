@@ -41,9 +41,7 @@ void apply(TranslationVariant& v, const rando::Catalog& catalog, const rando::Pl
 std::shared_ptr<const TranslationPack> seed_translation(const TranslationPack& pack, const rando::Catalog& catalog,
                                                         const rando::Placement& placement) {
     auto out=std::make_shared<TranslationPack>(pack);
-    apply(out->edited,catalog,placement);
-    apply(out->literal,catalog,placement);
-    for(auto& added:out->added) if(added) apply(*added,catalog,placement);
+    for(auto& variant:out->variants) if(variant) apply(*variant,catalog,placement);
     return out;
 }
 }

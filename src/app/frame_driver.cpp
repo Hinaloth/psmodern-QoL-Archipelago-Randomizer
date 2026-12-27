@@ -276,7 +276,7 @@ game::MapView FrameDriver::current_map() const {
 
 std::optional<game::MapView> FrameDriver::side_map() const {
     namespace dungeon=game::dungeon;
-    if(automap_.value!=AutomapMode::side || !tracker_ || !walk_floor_ || menu_active_ ||
+    if(automap_.value!=AutomapMode::side || !tracker_ || !walk_floor_ ||
        machine_->peek(dungeon::game_mode)!=dungeon::dungeon_mode ||
        *walk_floor_>=dungeon::floor_count || machine_->peek(dungeon::floor)!=*walk_floor_ || machine_->peek(0xc212))return {};
     return current_map();
@@ -293,7 +293,9 @@ void FrameDriver::track(std::uint16_t pc) {
     };
     // Keep the panel through the animation waits between samples. A
     // native window or a scene dispatch ends that walk until a fresh sample.
-    if(walk_floor_ && (pc==0x0085 || pc==0x1be1 || game::retro_window_entry(pc) ||
+    // A host menu only holds the walk: the field menu it runs is never shown,
+    // so the panel, and with it the picture's place, stays.
+    if(walk_floor_ && !menu_active_ && (pc==0x0085 || pc==0x1be1 || game::retro_window_entry(pc) ||
        (pc==0x00af && machine_->peek(dungeon::game_mode)!=dungeon::dungeon_mode)))
         walk_floor_.reset();
     if(pc==dungeon::sample.address) {
@@ -362,18 +364,15 @@ bool FrameDriver::request_menu(HostMenu purpose) {
     if (original_only_ || menu_active_ || menu_request_ || machine_->peek(0xc212) ||
         machine_->peek(0xc204) || machine_->peek(0xc205)) return false;
     auto wait=exploration_wait_;
-    if (!wait && walking_update_ && machine_->cpu().sp.uint16_value<=exploration_sp_) {
-        // A four-member party often ends the frame inside the post-wait
-        // object draw. The call must still be on this walking pass's stack.
-        const auto caller=machine_->peek(exploration_sp_) | (machine_->peek(exploration_sp_+1)<<8);
-        if (caller==0x0b17 || caller==0x0b1a) wait=0x0b14;
-    }
+    // With a full party the frame often ends after the wait: inside the object
+    // draw, between the pass's calls or in the main loop on the way back to it.
+    if (!wait && walking_pass_) wait=0x0b14;
     if (!wait) return false;
     if (purpose==HostMenu::map && (!automap_enabled() || *wait!=game::dungeon::sample.address ||
         machine_->peek(game::dungeon::floor)>=game::dungeon::floor_count)) return false;
     if (machine_->peek(0xc202)!=(*wait==0x0b14 ? 9 : 11)) return false;
     if (*wait==0x0b14 && machine_->peek(0xc265)) return false;
-    menu_request_=wait;requested_purpose_=purpose;
+    menu_request_=wait;requested_purpose_=purpose;menu_request_carried_=false;
     return true;
 }
 void FrameDriver::speed(unsigned value) {
@@ -432,7 +431,7 @@ bool FrameDriver::render_retro(std::span<std::uint32_t> pixels,const WidePicture
     if (wide) for (int y=0;y<192;++y) for (int x=0;x<8;++x)
         pixels[y*256+x]=rgb((*wide)[y*wide_width+wide_centre_x+x]);
     const retro::Cartridge data(*frame->state.rom,frame->state.ram,retro_shown_.translation,stand_in_);
-    const retro::FieldMotion field(data,frame->window_table,retro_shown_.windows.battle(data));
+    const retro::FieldMotion field(data,frame->window_table,retro_shown_.windows.battle(data),&retro_shown_.windows);
     if (!japanese_caption && !field.visible() && !retro_shown_.windows.paced_dialogue() && !retro_shown_.windows.open.any() &&
         !retro_shown_.windows.field_rows && !retro_shown_.windows.question_rows.visible() &&
         !retro_shown_.windows.stock_rows.visible() && !retro_shown_.windows.money_rows.visible() &&
@@ -578,7 +577,7 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
                 // The first drop wait (01:6640) precedes the floor change.
                 // Stop showing the old floor as soon as the fall begins.
                 if(ret==0x6643)walk_floor_.reset();
-                walking_update_=false;
+                walking_pass_=false;
                 if (menu_request_ && ret!=*menu_request_) menu_request_.reset();
                 if(ret==0x0b14 || ret==0x0f48) { exploration_wait_=ret;exploration_sp_=sp; }
                 else exploration_wait_.reset();
@@ -797,15 +796,17 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
         const auto sp=cpu.sp.uint16_value;
         // This token describes the currently executing native field wait, not
         // merely a game mode. It remains valid while its frame IRQ is nested.
-        if (pc==0x00af && mapping==Memory::Mapping{Memory::Kind::rom,0}) walking_update_=false;
+        // The walking pass lasts from one field wait to the next while the main
+        // loop keeps dispatching the walking mode.
+        if (pc==0x00af && mapping==Memory::Mapping{Memory::Kind::rom,0} && machine_->peek(0xc202)!=9) walking_pass_=false;
         if (pc==0x0085 && mapping==Memory::Mapping{Memory::Kind::rom,0}) {
-            exploration_wait_.reset();menu_request_.reset();walking_update_=false;
+            exploration_wait_.reset();menu_request_.reset();walking_pass_=false;
             if (clean_enabled_ && clean_->shown()) clean_->reseed(*machine_);
         }
         if (pc==0x0055 && mapping==Memory::Mapping{Memory::Kind::rom,0} &&
             memory.mapping(sp).kind==Memory::Kind::ram && memory.mapping(static_cast<std::uint16_t>(sp+1)).kind==Memory::Kind::ram) {
             const auto ret=static_cast<std::uint16_t>(machine_->peek(sp)|(machine_->peek(static_cast<std::uint16_t>(sp+1))<<8));
-            walking_update_=false;
+            walking_pass_=false;
             if (menu_request_ && ret!=*menu_request_) menu_request_.reset();
             if(ret==0x0b14 || ret==0x0f48) { exploration_wait_=ret;exploration_sp_=sp; }
             else exploration_wait_.reset();
@@ -813,7 +814,7 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
         const bool walking_return=exploration_wait_ && pc==*exploration_wait_ &&
             mapping==Memory::Mapping{Memory::Kind::rom,0} && sp==static_cast<std::uint16_t>(exploration_sp_+2);
         if (walking_return) {
-            walking_update_=pc==0x0b14;
+            walking_pass_=pc==0x0b14;
             exploration_wait_.reset();
         }
         if (menu_active_ && menu_closing_ && pc==0x2d93 && mapping==Memory::Mapping{Memory::Kind::rom,0} &&
@@ -984,7 +985,7 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
                 machine_->peek(0xc202)==(pc==0x0b14 ? 9 : 11) &&
                 (pc!=0x0b14 || !machine_->peek(0xc265)) &&
                 !machine_->peek(0xc212) && !machine_->peek(0xc204) && !machine_->peek(0xc205)) {
-                walking_update_=false;
+                walking_pass_=false;
                 menu_caller_=cpu;menu_return_=pc;
                 menu_saved_={machine_->peek(0xc204),machine_->peek(0xc205),machine_->peek(0xc800),machine_->peek(0xc900),machine_->peek(lo),machine_->peek(hi)};
                 if(requested_purpose_==HostMenu::map) {
@@ -1040,7 +1041,7 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
                 for(auto& hint:result.hints) rando_notices_.push_back({std::move(hint),true});
                 if (!result.calls.empty()) {
                     top_level("randomizer call");
-                    walking_update_=false;
+                    walking_pass_=false;
                     rando_caller_=cpu;rando_return_=pc;rando_call_=true;
                     rando_stack_={machine_->peek(lo),machine_->peek(hi)};
                     rando_pads_={machine_->peek(0xc204),machine_->peek(0xc205)};
@@ -1135,8 +1136,11 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
             }
         } catch(const std::exception& error) {fm_failure(error);}
         // An unsuccessful request never opens later: a wait reached after the
-        // frame end belongs to the next frame.
-        menu_request_.reset();
+        // frame end belongs to the next frame. The one exception is a walking
+        // pass that outlasts its frame, as the world map's tile animation makes
+        // it do: its request keeps one more frame while the pass goes on.
+        if (menu_request_==0x0b14 && !menu_request_carried_ && (walking_pass_ || exploration_wait_==0x0b14)) menu_request_carried_=true;
+        else menu_request_.reset();
         // The save file holds the cartridge RAM as it is at the frame end; a
         // write after it is the next frame's. The dirty flag is the host's
         // bookkeeping (like the sound queues taken above), not game state.
@@ -1195,7 +1199,7 @@ std::optional<std::string> FrameDriver::power_cycle() {
     reset_retro();
     retro_shown_={};
     machine_=std::make_unique<Machine>(rom_,machine_->memory().cartridge_ram());
-    walk_floor_.reset();walking_update_=false;exploration_wait_.reset();menu_request_.reset();menu_active_=menu_closing_=menu_cancel_seen_=false;
+    walk_floor_.reset();walking_pass_=false;exploration_wait_.reset();menu_request_.reset();menu_active_=menu_closing_=menu_cancel_seen_=false;
     return_home_=false;
     tempo_audio_.reset();audio_failed_=tempo_consumed_tick_=false;sound_request_.reset();speed_=1;
     reset_fm();

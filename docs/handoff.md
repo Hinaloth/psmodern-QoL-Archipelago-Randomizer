@@ -156,6 +156,12 @@ maintainer's open decision, as is whether Dark Falz stays Archipelago-only.
 - apworld 1.1.0 and pack 1.1.0 for the new logic (new fingerprint: rooms must
   be generated with 1.1.0).
 
+PSModern 1.12.2 is merged (2026-12-27): the revised Brazilian Portuguese
+translation, whole Enhanced windows, the side map kept behind the full map and
+Options, and Options opening on a single press in towns and on the world map.
+Their README and handoff changes were left out (ours are rewritten tonight);
+the frame driver's `walking_update_` is now upstream's `walking_pass_`.
+
 Next: the maintainer and Claude rewrite the README around the randomizer and
 Archipelago, pointing to PSModern's README for the rest.
 

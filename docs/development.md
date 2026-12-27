@@ -198,7 +198,7 @@ If the preferred ROM is unavailable, the session uses the available ROM
 language and retains the preference. Both images are loaded and identified
 before play; later language changes perform no file reads of the ROMs.
 
-An import of the SMS Power! ZIP, by file or by download, writes
+An import of the SMS Power! v2.6.1 ZIP, by file or by download, writes
 `translations/sms-power-v2.6.1-scripts.pack` beside `language.txt`: all eight
 scripts' members, each checked by size and SHA-256 when it is read. The
 milestone 21 pack, `sms-power-v2.6.1.pack`, holds only the two English
@@ -209,6 +209,15 @@ chosen script is available, not whether a pack exists. A saved script that is
 unavailable plays in the cartridge's language with the warning "The selected
 SMS Power! script is unavailable. Using cartridge language. Import the ZIP
 again." and `language.txt` keeps its bytes.
+
+The v2.7 source ZIP supplies only Brazilian Portuguese. Its two shared
+files and six Brazilian members are verified separately and installed in
+`translations/sms-power-v2.7-pt-br.pack`. On load, a verified update
+provides `sms-pt-br` even without another pack and takes precedence over the
+v2.6.1 Brazilian script. The three original item actions keep their order.
+The patch's additional inventory action is outside the cartridge menu.
+Set `PSMODERN_TRANSLATION_PT_BR_ZIP` to the v2.7 source ZIP alongside
+`PSMODERN_TRANSLATION_ZIP` (v2.6.1) for the local update, session and fit tests.
 
 The start screen and Options share a language picker. Left/Right changes the
 text source; Up/Down previews a choice. **Apply language** requests a write.
@@ -673,13 +682,18 @@ The host captures the exploration picture, then runs the original field menu
 on the same live machine while drawing Options over that picture. Admission
 requires the original exploration frame wait, its map or dungeon caller,
 released controls and no movement or pending action. With a full party, a
-town or world-map frame can end while the game is still drawing the party.
-A single Options press there can request the next walking wait if the
-current map update is still on the stack. The host verifies the wait and
-its return before entering Options, and the request expires at frame end.
-A rejected request does
-not survive into a later scene. The original menu keeps gameplay waiting
-while interrupts and the sound driver continue normally.
+town or world-map frame often ends after that wait: while the game draws the
+party, between the calls of the walking pass, or in the main loop on the way
+back to it. A press anywhere in the pass requests the next walking wait. The
+pass ends when another frame wait begins or the main loop dispatches another
+mode. The host verifies the wait and its return before entering Options.
+The request expires at frame end. On the world map the tile animation can make
+the pass outlast its frame, so a request from a walking pass that is still
+going on keeps one more frame. A rejected request does not survive into a later
+scene. `rom_us/br_options_press` presses 300 times while a full party stands in
+a town and 300 times on the world map, then walks through steps, battles and
+scene changes. The original menu keeps gameplay waiting while interrupts and
+the sound driver continue normally.
 
 Closing requests the original cancel action and waits for its cleanup before
 returning control. The bridge preserves the caller's registers and the input,
