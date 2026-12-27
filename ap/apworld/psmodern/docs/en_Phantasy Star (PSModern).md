@@ -74,7 +74,9 @@ Enhanced ones). Story gifts and buried items only hold your own items.
 - **Bring a way home to the floating castle.** As in the original game, after
   the fight with Lassic you need a way back down: the Flute takes you out of
   the castle, but you still need the FLY spell or a Transer to get home and
-  finish the game. Without one you are stuck there.
+  finish the game. Without one you are stuck there, unless you use **Return
+  home** (Options, Quality of life): confirmed twice, it takes the party out of
+  any dungeon to Alis's home in Camineet.
 
 - **Item colours.** Item names show their importance in the usual
   Archipelago colours (progression purple, useful blue, filler cyan, trap
