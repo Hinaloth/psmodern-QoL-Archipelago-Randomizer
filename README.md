@@ -85,9 +85,10 @@ The YAML options are the randomizer's settings above (XP as Item's On is
 called Standard there), plus **Item Delivery**: Local Items (default) keeps
 your own items in your world, as in the randomizer; Remote Items puts a
 stand-in at every location, and all your items come from the server. Another
-player's item shows as a stand-in named after it. With the Enhanced windows,
-item names take the Archipelago colours (progression: gold, useful: blue,
-filler: grey, trap: red).
+player's item shows as a stand-in named after it. Item names are coloured by
+importance (progression: gold, useful: blue, filler: grey, trap: red), your
+own items and other players' alike: in the notes with either window style,
+and in the game's messages and shop rows with the Enhanced windows.
 
 The game keeps playing if the server drops: what you find is kept and sent
 when it answers again, even after restarting, and **PLAY OFFLINE (LAST SLOT)**
@@ -133,7 +134,9 @@ thinking yourself locked:
 
 - **Motavia and Dezoris without Luveno's ship.** Getting to Paseo with the
   Hovercraft or the Land Rover allows you to get to Uzo. From there, you can use
-  the Luveno to visit the later parts of Palma, as well as head to Skure. To
+  the Luveno to visit the later parts of Palma, as well as head to Skure.
+  Sopia still needs the ship or the Hovercraft, and the lake's island always
+  needs the Hovercraft. To
   note, your Passport will not be taken from you until the ship is logically
   obtained through the vanilla event sequence.
 - **Palma's spaceport without the Road Pass is a trap.** From Gothic's side

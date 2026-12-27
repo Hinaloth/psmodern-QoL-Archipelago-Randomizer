@@ -61,6 +61,11 @@ void hovercraft_gates() {
     check(gate::entrance(2,43,0).met(sea) && gate::entrance(2,43,0).met(ship) && gate::shop(24).met(sea) && gate::shop(20).met(sea),
           "Dezoris, Uzo and Casba by the sea or the ship");
     check(!gate::entrance(2,43,0).met(ItemSet{road_pass,passport}),"Dezoris needs more than the spaceport");
+    // The Land Rover crosses Motavia too (maintainer, 2026-12-27).
+    const ItemSet land{road_pass,passport,land_rover};
+    check(gate::entrance(1,36,0).met(land) && gate::entrance(1,39,0).met(land) && gate::entrance(2,43,0).met(land) &&
+          gate::shop(20).met(land) && gate::shop(24).met(land),"Uzo, Casba, their caves and Dezoris by Land Rover");
+    check(!gate::entrance(1,36,0).met(ItemSet{passport,land_rover}),"the Land Rover way needs the Road Pass");
 }
 // Pits are the only one-way moves in the dungeons (every staircase has its
 // partner, opened doors stay open). This walks every dungeon a second way, as
@@ -69,7 +74,8 @@ void hovercraft_gates() {
 // world map with no more than it had. Exactly two pits fail (maintainer,
 // 2026-12-27): Medusa's floor 1 (B1's way up is behind locked doors) and the
 // Laconian Shield dungeon's column at 51h, the original's trap, ending in a
-// sealed room. The logic answers both with a way out.
+// sealed room. The logic answers both with the Flute (or, for Medusa, the
+// Dungeon Key).
 void pit_traps(const Memory::Rom& image, const Catalog& catalog) {
     namespace d=game::dungeon;
     const game::DungeonTables tables(image);
@@ -135,24 +141,26 @@ void pit_traps(const Memory::Rom& image, const Catalog& catalog) {
         return s;
     };
     const ItemSet all=every_but({});
-    const ItemSet trapped=every_but({dungeon_key,flute,companion_1,companion_3});
-    const ItemSet no_exit=every_but({flute,companion_1,companion_3});
+    // Myau's and Noah's EXIT do not count (the logic counts no levels).
+    const ItemSet trapped=every_but({dungeon_key,flute});
+    const ItemSet no_exit=every_but({flute});
     unsigned medusa=0, sealed=0;
     for(const auto& l:catalog.locations()) {
         if(l.region_en=="Medusa's Tower") {
             ++medusa;
-            check(!l.requirement.met(trapped),l.name+" in Medusa's Tower needs the Dungeon Key or a way out");
+            check(!l.requirement.met(trapped),l.name+" in Medusa's Tower needs the Dungeon Key or the Flute");
         }
         if(l.floor==47 && l.cell==0x73 && l.kind!=LocationKind::shop_slot) {
             ++sealed;
-            check(!l.requirement.met(no_exit) && l.requirement.met(no_exit|ItemSet{flute}),"the sealed room's chest needs a way out");
+            check(!l.requirement.met(no_exit) && l.requirement.met(no_exit|ItemSet{flute}),"the sealed room's chest needs the Flute");
         }
     }
     check(medusa>0,"Medusa's Tower has locations");
     const auto gate=gate::entrance(0,4,0xD8);
     check(!gate.met(ItemSet{hovercraft}),"the Hovercraft alone no longer opens Medusa's Tower");
-    for(const ItemSet way:{ItemSet{dungeon_key},ItemSet{flute},ItemSet{companion_1},ItemSet{companion_3}})
-        check(gate.met(ItemSet{hovercraft}|way),"the Hovercraft and a key or a way out open it");
+    for(const ItemSet way:{ItemSet{dungeon_key},ItemSet{flute}})
+        check(gate.met(ItemSet{hovercraft}|way),"the Hovercraft and the Dungeon Key or the Flute open it");
+    check(!gate.met(ItemSet{hovercraft,companion_1,companion_2,companion_3}),"Myau and Noah do not count as a way out");
     check(!all.empty(),"items to test with");
     std::cout<<"pit traps: "<<traps.size()<<" pits, "<<medusa<<" Medusa locations and "<<sealed<<" sealed-room chest checked\n";
     // The seed that trapped a player (2026-12-27) is still made, and beatable.
@@ -160,7 +168,8 @@ void pit_traps(const Memory::Rom& image, const Catalog& catalog) {
     check(s.has_value() && beatable(catalog,generate(catalog,*s)),"seed 6741003181 is made and beatable");
 }
 // Sopia's leader and the Mirror Shield buried on the lake's island (whose dig
-// checks the leader's story byte): the Gas Shield, by the ship or by the sea.
+// checks the leader's story byte): the Gas Shield, by the ship or by the sea,
+// never by Land Rover.
 void sopia_locations(const Catalog& catalog) {
     using namespace item;
     const ItemSet sea{road_pass,passport,hovercraft,gas_shield}, ship{road_pass,passport,letter,dungeon_key,hapsby,gas_shield};
@@ -171,6 +180,7 @@ void sopia_locations(const Catalog& catalog) {
         const ItemSet more=l.name=="Buried shield" ? ItemSet{hovercraft} : ItemSet{};
         check(l.requirement.met(sea|more) && l.requirement.met(ship|more),l.name+" by the sea or the ship");
         check(!l.requirement.met(ItemSet{road_pass,passport,hovercraft}),l.name+" needs the Gas Shield");
+        check(!l.requirement.met(ItemSet{road_pass,passport,land_rover,gas_shield}),l.name+" is not reached by Land Rover");
     }
     check(seen==2,"Sopia's leader and the buried shield are in the catalog");
 }

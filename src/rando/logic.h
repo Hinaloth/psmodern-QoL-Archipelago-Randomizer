@@ -51,18 +51,24 @@ inline Requirement spaceship(ItemSet also={}) { return palma_east(ItemSet{dungeo
 // Paseo and the near part of Motavia, by the commercial spaceport.
 inline constexpr ItemSet motavia_near{road_pass,passport};
 // Uzo, Casba, their caves (Casba Cave, Tajim's Cave) and Dezoris: by Luveno's
-// ship, or by the spaceport to Paseo and the Hovercraft around Motavia's sea,
-// Dezoris then being reached from Uzo (maintainer, 2026-12-21). Sopia also
-// needs the Gas Shield, either way.
+// ship, or by the spaceport to Paseo and the Hovercraft around Motavia's sea
+// (maintainer, 2026-12-21), or the Land Rover across it (maintainer,
+// 2026-12-27), Dezoris then being reached from Uzo.
 inline constexpr ItemSet by_sea{road_pass,passport,hovercraft};
-inline Requirement motavia_far(ItemSet also={}) { return spaceship(also)|Requirement::all(by_sea|also); }
+inline constexpr ItemSet by_land{road_pass,passport,land_rover};
+inline Requirement motavia_far(ItemSet also={}) {
+    return spaceship(also)|Requirement::all(by_sea|also)|Requirement::all(by_land|also);
+}
+// Sopia, and the lake's island beside it: by the ship or the sea, not by Land
+// Rover (maintainer, 2026-12-27); Sopia also needs the Gas Shield.
+inline Requirement sopia(ItemSet also={}) { return spaceship(also)|Requirement::all(by_sea|also); }
 // A magic door: the Miracle Key, or Noah's spell.
 inline Requirement magic() { return Requirement::all({miracle_key})|Requirement::all(noah); }
-// A way out of a dungeon, the field effect at 00:2064: the Flute (never used
-// up), or the EXIT of Myau (her third field spell) or of Noah (his second).
-// The Escaper only flees battles and the Transer and FLY work only outside a
-// dungeon (00:2140), so neither counts.
-inline Requirement way_out() { return Requirement::all({flute})|Requirement::all(myau)|Requirement::all(noah); }
+// A way out of a dungeon, the field effect at 00:2064: the Flute, never used
+// up. Myau's and Noah's EXIT use it too, but the logic does not count levels,
+// so it does not count them (maintainer, 2026-12-27). The Escaper only flees
+// battles and the Transer and FLY work only outside a dungeon (00:2140).
+inline Requirement way_out() { return Requirement::all({flute}); }
 // Eppi, in the forest: found with the Compass, or reached by Land Rover
 // (maintainer's play-test, 2026-12-04).
 inline Requirement eppi() { return Requirement::all({compass})|Requirement::all({land_rover}); }

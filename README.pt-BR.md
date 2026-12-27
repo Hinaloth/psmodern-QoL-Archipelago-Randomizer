@@ -87,9 +87,10 @@ As opções do YAML são os ajustes do randomizador acima, com os nomes em ingl�
 Local Items (padrão) deixa seus próprios itens no seu mundo, como no
 randomizador; Remote Items põe um substituto em cada local, e todos os seus
 itens vêm do servidor. Um item de outro jogador aparece como um substituto com
-o nome dele. Com as janelas Aprimoradas, os nomes dos itens ganham as cores do
-Archipelago (progressão: dourado, útil: azul, comum: cinza, armadilha:
-vermelho).
+o nome dele. Os nomes dos itens são coloridos pela importância (progressão:
+dourado, útil: azul, comum: cinza, armadilha: vermelho), seus itens e os de
+outros jogadores: nas notas com qualquer estilo de janela, e nas mensagens do
+jogo e nas linhas das lojas com as janelas Aprimoradas.
 
 O jogo continua se o servidor cair: o que você encontra fica guardado e é
 enviado quando ele voltar a responder, mesmo depois de reiniciar, e **PLAY
@@ -136,7 +137,8 @@ achar travado:
 
 - **Motavia e Dezoris sem a nave de Luveno.** Chegar a Paseo com o Hovercraft
   ou o Land Rover permite ir até Uzo. De lá, você pode usar a Luveno para
-  visitar as partes finais de Palma e também ir a Skure. Note que seu Passport
+  visitar as partes finais de Palma e também ir a Skure. Sopia ainda exige
+  a nave ou o Hovercraft, e a ilha do lago sempre exige o Hovercraft. Note que seu Passport
   só é tomado quando a nave é obtida pela sequência de eventos original.
 - **O espaçoporto de Palma sem o Road Pass é uma armadilha.** Pelo lado de
   Gothic dá para entrar nele, mas as saídas, para Gothic e para Camineet,

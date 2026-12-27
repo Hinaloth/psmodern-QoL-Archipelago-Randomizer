@@ -153,17 +153,21 @@ logic: remote items and stand-ins, hints into any world, received items,
 offline keeping.
 
 2026-12-27, after the fold:
-- Medusa's Tower needs the Dungeon Key or a way out (the Flute, Myau's or
-  Noah's EXIT); the Laconian Shield dungeon's sealed room chest (F1 73h) a way
-  out. Seed `6741003181` had trapped a player on Medusa's B1. `rando_tests`
+- Medusa's Tower needs the Dungeon Key or the Flute; the Laconian Shield
+  dungeon's sealed room chest (F1 73h) the Flute. Myau's and Noah's EXIT do
+  not count: the logic counts no levels (maintainer, 2026-12-27). Seed `6741003181` had trapped a player on Medusa's B1. `rando_tests`
   walks every dungeon as a referee: only those two pits can trap a party.
   The Escaper does not leave dungeons (battle only) and the Transer and FLY
   work only outside them.
 - Return home (Options, Quality of life, confirmed twice) takes the party out
   of any dungeon to Camineet (`src/app/return_home.*`, session test
   `return_home_session`).
-- apworld 1.1.0 and pack 1.1.0 for the new logic (new fingerprint: rooms must
-  be generated with 1.1.0).
+- The Land Rover with the Road Pass and Passport reaches Uzo, Casba, their
+  caves and Dezoris (`by_land` in `motavia_far`); Sopia and the lake's island
+  stay on the ship or the Hovercraft (`gate::sopia`).
+- Item colours: progression gold, useful blue, filler grey, trap red.
+- apworld 1.2.0 and pack 1.2.0 for the new logic (new fingerprint: rooms must
+  be generated with 1.2.0).
 
 PSModern 1.12.2 is merged (2026-12-27): the revised Brazilian Portuguese
 translation, whole Enhanced windows, the side map kept behind the full map and
@@ -177,8 +181,8 @@ differently from the original, pointing to PSModern's README for the rest.
 
 ## Archipelago releases and delivery
 
-apworld 1.1.0 and the PopTracker pack 1.1.0 (`main` of
-https://github.com/Hinaloth/PhantasyStarModern-AP-Poptracker, `3cb45d3`) match
+apworld 1.2.0 and the PopTracker pack 1.2.0 (`main` of
+https://github.com/Hinaloth/PhantasyStarModern-AP-Poptracker) match
 the current logic. This session can neither create GitHub releases nor push
 tags; the maintainer publishes releases by hand. Minimum Archipelago version:
 0.6.7 (apworld tests on 0.6.7, 0.6.8 and 0.6.9-dev, the end-to-end check on

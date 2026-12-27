@@ -77,11 +77,13 @@ follows the maintainer's logic sheet. Among its rules:
   sealed room on floor 1, the trap the original sets on purpose (a man at the
   entrance sends you there). The room's chest (`73h`) needs a way out.
 - A way out of a dungeon is the field effect at `00:2064`: the Flute, which is
-  never used up, or the EXIT spell of Myau (her third field spell) or Noah
-  (his second); the spell lists are at `00:1DEF`, the effects at `00:1DFE`. The
-  Escaper only flees battles (refused outside one, and kept), and the Transer
-  and FLY (`00:2140`) work only outside a dungeon, so neither counts. The Flute
-  being in the logic, a seed keeps it: it cannot be sold or dropped.
+  never used up. Myau's EXIT (her third field spell) and Noah's (his second)
+  use the same effect (the spell lists are at `00:1DEF`, the effects at
+  `00:1DFE`), but the logic counts no levels, so it does not count them
+  (maintainer, 2026-12-27). The Escaper only flees battles (refused outside
+  one, and kept), and the Transer and FLY (`00:2140`) work only outside a
+  dungeon, so neither counts. The Flute being in the logic, a seed keeps it:
+  it cannot be sold or dropped.
 
 **Checked by a test.** Pits are the only one-way moves in the dungeons: every
 staircase has its partner one floor away in the same cell, and an opened door
@@ -106,8 +108,10 @@ stay open. The same goes for the lost island's tower and Drasgow's dungeon,
 which only the Hovercraft reaches. On Motavia the Hovercraft also goes round
 the sea from Paseo: the Road Pass, the Passport and the Hovercraft reach
 Uzo, Casba, Casba Cave and Tajim's Cave, and from Uzo Dezoris, without
-Luveno's ship (maintainer, 2026-12-21). Sopia needs the Gas Shield either
-way; the Mirror Shield buried on the lake's island needs Sopia's leader too,
+Luveno's ship (maintainer, 2026-12-21). The Land Rover with the Road Pass and
+the Passport reaches the same places across land (maintainer, 2026-12-27),
+but not Sopia or the lake's island, which need the ship or the sea. Sopia
+needs the Gas Shield either way; the Mirror Shield buried on the lake's island needs Sopia's leader too,
 since the dig checks his story byte (`$C509`, `00:28A2`), and the Hovercraft.
 
 **Maintainer decision (2026-12-14).** Taking Luveno's ship before the Land

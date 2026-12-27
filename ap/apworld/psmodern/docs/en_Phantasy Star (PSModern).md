@@ -34,12 +34,14 @@ Enhanced ones). Story gifts and buried items only hold your own items.
   shut until that event. The Hovercraft alone reaches the same lands by
   water, and is the only way to the lost island's tower and Drasgow's
   dungeon.
-- **Uzo, Casba and Dezoris open with Luveno's ship, or by sea.** Besides the
-  ship, the Road Pass, the Passport and the Hovercraft reach Uzo, Casba,
-  Casba Cave and Tajim's Cave: take the spaceport to Paseo and go round
-  Motavia's sea. Dezoris is then reached from Uzo. Sopia also needs the Gas
-  Shield, whichever way you came, and the Mirror Shield buried on the lake's
-  island can only be dug up after Sopia's leader has spoken.
+- **Uzo, Casba and Dezoris open with Luveno's ship, by sea or by land.**
+  Besides the ship, the Road Pass and the Passport with the Hovercraft or the
+  Land Rover reach Uzo, Casba, Casba Cave and Tajim's Cave: take the
+  spaceport to Paseo, then go round Motavia's sea or across its land.
+  Dezoris is then reached from Uzo. Sopia needs the ship or the Hovercraft,
+  not the Land Rover, and the Gas Shield. The Mirror Shield buried on the
+  lake's island needs the Hovercraft, and can only be dug up after Sopia's
+  leader has spoken.
 - **Bortevo's Hovercraft** is given only after Casba's villager has told of
   it, and with Hapsby in your bag.
 - **Luveno's ship before the Land Rover** cuts Paseo, its shops and palace
@@ -59,16 +61,15 @@ Enhanced ones). Story gifts and buried items only hold your own items.
 - **Key items cannot be sold or dropped** (the Cake, the Passport, the Gas
   Shield, the Laconian gear, among others), since a seed has one copy of each
   and it may sit anywhere. A shop selling one sells it once.
-- **A way out of a dungeon** is the Flute (never used up), or Myau's or
-  Noah's EXIT spell. The Escaper only flees battles, and the Transer and FLY
-  work only outside a dungeon. Medusa's Tower needs the Dungeon Key or a way
-  out: a pit on its floor 1 drops you to B1, whose way up is behind locked
-  doors. The Flute is a key item, so it cannot be sold or dropped. EXIT is
-  Myau's third field spell and Noah's second, so a young Myau or Noah may not
-  know it yet; the logic only asks for them.
+- **A way out of a dungeon** is the Flute (never used up). Myau's and Noah's
+  EXIT spell does the same, but the logic counts no levels, so it never
+  counts on them. The Escaper only flees battles, and the Transer and FLY
+  work only outside a dungeon. Medusa's Tower needs the Dungeon Key or the
+  Flute: a pit on its floor 1 drops you to B1, whose way up is behind locked
+  doors. The Flute is a key item, so it cannot be sold or dropped.
 - **The Laconian Shield dungeon's pit is a trap**, as in the original: the man
   at the entrance sends you down a column of pits into a sealed room. Its
-  chest only counts once you have a way out.
+  chest only counts once you have the Flute.
 - **Myau's TRAP**, which removes a pit, is her second field spell, learned at
   level 15. Four chests lie behind pits: Baya Malay floor 7 (17h), Fort
   Guaron floor 1 (99h) and Corona Tower floor 2 (45h and 4Bh). The logic only
