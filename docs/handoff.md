@@ -1,6 +1,6 @@
 # Session handoff
 
-Last updated: 2026-12-21
+Last updated: 2026-12-27
 
 ## Release 1.12.0 packaged for review, not published
 
@@ -132,6 +132,32 @@ caves and Dezoris without Luveno's ship (maintainer decisions). Then, local:
 Sopia (its leader and the buried Mirror Shield) by either way with the Gas
 Shield. The complete suite ran on the Archipelago branch,
 which holds both commits; this branch's own build was cleaned for disk.
+
+## The fused randomizer and Archipelago edition
+
+Upstream refused PR #14 (2026-12-27), so the Archipelago edition was folded
+into psmodern-randomizer-and-qol: the fork's `randomizer` and `main` were
+fast-forwarded to `ap`, which held every randomizer commit (no merge). Local
+`randomizer` and `ap` stay equal; work happens in the `ap` worktree (it has
+the build) and is fast-forwarded to both. PhantasyStarModern-AP keeps its
+1.0.0 release; whether to archive it with a pointer, or mirror, is the
+maintainer's open decision, as is whether Dark Falz stays Archipelago-only.
+
+2026-12-27, after the fold:
+- Medusa's Tower needs the Dungeon Key or a way out (the Flute, Myau's or
+  Noah's EXIT); the Laconian Shield dungeon's sealed room chest (F1 73h) a way
+  out. Seed `6741003181` had trapped a player on Medusa's B1. `rando_tests`
+  walks every dungeon as a referee: only those two pits can trap a party.
+  The Escaper does not leave dungeons (battle only) and the Transer and FLY
+  work only outside them.
+- Return home (Options, Quality of life, confirmed twice) takes the party out
+  of any dungeon to Camineet (`src/app/return_home.*`, session test
+  `return_home_session`).
+- apworld 1.1.0 and pack 1.1.0 for the new logic (new fingerprint: rooms must
+  be generated with 1.1.0).
+
+Next: the maintainer and Claude rewrite the README around the randomizer and
+Archipelago, pointing to PSModern's README for the rest.
 
 ## The Archipelago edition (branch `ap`)
 
