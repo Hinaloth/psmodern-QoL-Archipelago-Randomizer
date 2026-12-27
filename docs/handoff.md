@@ -143,6 +143,13 @@ the build) and is fast-forwarded to both. PhantasyStarModern-AP keeps its
 1.0.0 release; whether to archive it with a pointer, or mirror, is the
 maintainer's open decision, as is whether Dark Falz stays Archipelago-only.
 
+One logic for both (maintainer decision, 2026-12-27): the single-player
+randomizer and the apworld share the gates in `src/rando`; the apworld's
+`data.py` is exported from them (`psmodern_ap_export`, checked by
+`logic_cases.json` and the fingerprint). Archipelago differs only around the
+logic: remote items and stand-ins, hints into any world, received items,
+offline keeping.
+
 2026-12-27, after the fold:
 - Medusa's Tower needs the Dungeon Key or a way out (the Flute, Myau's or
   Noah's EXIT); the Laconian Shield dungeon's sealed room chest (F1 73h) a way
