@@ -139,9 +139,10 @@ Upstream refused PR #14 (2026-12-27), so the Archipelago edition was folded
 into psmodern-randomizer-and-qol: the fork's `randomizer` and `main` were
 fast-forwarded to `ap`, which held every randomizer commit (no merge). Local
 `randomizer` and `ap` stay equal; work happens in the `ap` worktree (it has
-the build) and is fast-forwarded to both. PhantasyStarModern-AP keeps its
-1.0.0 release; whether to archive it with a pointer, or mirror, is the
-maintainer's open decision, as is whether Dark Falz stays Archipelago-only.
+the build) and is fast-forwarded to both. PhantasyStarModern-AP is to be
+deleted by the maintainer once updated; nothing links to it any more, and
+releases come from this repository. Whether Dark Falz stays Archipelago-only
+is the maintainer's open decision.
 
 One logic for both (maintainer decision, 2026-12-27): the single-player
 randomizer and the apworld share the gates in `src/rando`; the apworld's
@@ -173,22 +174,13 @@ The README (both languages) now presents the fused version: the randomizer,
 Archipelago, the quality-of-life options unique to it and what plays
 differently from the original, pointing to PSModern's README for the rest.
 
-## The Archipelago edition (branch `ap`)
+## Archipelago releases and delivery
 
-PhantasyStarModern-AP 1.0.0 (2026-12-21): `ap` is pushed as `main` of
-https://github.com/Hinaloth/PhantasyStarModern-AP (apworld 1.0.0, GPLv3,
-README about the Archipelago edition, the apworld's setup guide registered as
-its tutorial, which Archipelago's docs test requires). The PopTracker pack
-1.0.0 is `main` of https://github.com/Hinaloth/PhantasyStarModern-AP-Poptracker
-(`ace925a`). This session could neither create GitHub releases nor push
-tags; the maintainer publishes both `v1.0.0` releases by hand from
-`D:\PSMODERN-AP\release-1.0.0` (Windows zip with licences and CA bundle,
-`psmodern.apworld`, the YAML template, `psm.zip`, the notes).
-
-Checked: the complete suite (the 16 environment-only failures as before),
-the client tests on both cartridges, the client and link checks, the
-apworld's tests on Archipelago 0.6.7, 0.6.8 and 0.6.9-dev, the end-to-end
-check on 0.6.7, and the maintainer's Waimea report (unit tests and fuzzing
-on 0.6.7 and 0.6.8, no failures). Minimum Archipelago version: 0.6.7.
-Deliver the apworld only as `psmodern.apworld` and the pack only as
-`psm.zip` (maintainer decision, 2026-12-21).
+apworld 1.1.0 and the PopTracker pack 1.1.0 (`main` of
+https://github.com/Hinaloth/PhantasyStarModern-AP-Poptracker, `3cb45d3`) match
+the current logic. This session can neither create GitHub releases nor push
+tags; the maintainer publishes releases by hand. Minimum Archipelago version:
+0.6.7 (apworld tests on 0.6.7, 0.6.8 and 0.6.9-dev, the end-to-end check on
+0.6.7, the maintainer's Waimea report). Deliver the apworld only as
+`psmodern.apworld` and the pack only as `psm.zip` (maintainer decision,
+2026-12-21).

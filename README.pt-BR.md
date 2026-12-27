@@ -191,9 +191,8 @@ de ponta a ponta estão em [ap/README.md](ap/README.md) (em inglês).
 
 - [PSModern](https://github.com/carbiecarbie/psmodern): a reimplementação em
   que este se baseia.
-- [PhantasyStarModern-AP](https://github.com/Hinaloth/PhantasyStarModern-AP):
-  a primeira casa da edição para o Archipelago, com sua versão 1.0.0; agora ela
-  fica aqui.
+- [PhantasyStarModern-AP-Poptracker](https://github.com/Hinaloth/PhantasyStarModern-AP-Poptracker):
+  o pacote do PopTracker.
 
 ## Licença
 

@@ -187,9 +187,8 @@ apworld's data export and the end-to-end checks are described in
 
 - [PSModern](https://github.com/carbiecarbie/psmodern): the reimplementation
   this is built on.
-- [PhantasyStarModern-AP](https://github.com/Hinaloth/PhantasyStarModern-AP):
-  the Archipelago edition's first home, with its 1.0.0 release; it now lives
-  here.
+- [PhantasyStarModern-AP-Poptracker](https://github.com/Hinaloth/PhantasyStarModern-AP-Poptracker):
+  the PopTracker pack.
 
 ## License
 
