@@ -47,6 +47,13 @@ Enhanced ones). Story gifts and buried items only hold your own items.
   Hovercraft, which gets there by water. The Land Rover is never placed
   there, but what its own location needs may be, so visit Paseo and Maharu
   Cave before taking the ship if you can.
+- **Palma's spaceport without the Road Pass is a trap.** From Gothic's side
+  you can walk into it, but its gates back out, to Gothic and to Camineet,
+  need the Road Pass, and the Passport only flies you to Paseo's spaceport,
+  whose way into Paseo needs the Road Pass too. Without it, only FLY, a
+  Transer or Return home (Options, Quality of life) gets you out. The logic
+  never sends you there without the Road Pass, so its shop and Passport office
+  count only with it.
 - **Palma's Passport office** sells nothing once Luveno's ship is yours, so
   it only ever holds filler: you lose nothing you need by skipping it.
 - **Key items cannot be sold or dropped** (the Cake, the Passport, the Gas

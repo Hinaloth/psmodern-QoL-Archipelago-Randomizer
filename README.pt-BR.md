@@ -143,6 +143,12 @@ para isso. Espere o seguinte:
 - **A nave de Luveno antes do Land Rover** deixa Paseo, suas lojas e a caverna
   Maharu isoladas até você ter o Land Rover, ou o Hovercraft. Visite-os antes
   de pegar a nave, se puder.
+- **O espaçoporto de Palma sem o Road Pass é uma armadilha.** Pelo lado de
+  Gothic dá para entrar nele, mas as saídas, para Gothic e para Camineet,
+  exigem o Road Pass, e o Passport só leva ao espaçoporto de Paseo, cuja
+  entrada para Paseo também exige o Road Pass. Sem ele, só o FLY, um Transer
+  ou Voltar para casa tiram você de lá. A lógica nunca manda você para lá sem
+  o Road Pass, então a loja e o escritório de passaportes só contam com ele.
 - **Uma saída de masmorra** é a Flute (que nunca se gasta), ou a magia EXIT de
   Myau ou de Noah. O Escaper só serve para fugir de lutas, e o Transer e o FLY
   só funcionam fora de masmorras. A torre da Medusa exige a Dungeon Key ou uma

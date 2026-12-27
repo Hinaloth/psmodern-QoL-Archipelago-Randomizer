@@ -142,6 +142,12 @@ these:
 - **Luveno's ship before the Land Rover** cuts Paseo, its shops and Maharu
   Cave off until you have the Land Rover, or the Hovercraft. Visit them before
   taking the ship if you can.
+- **Palma's spaceport without the Road Pass is a trap.** From Gothic's side
+  you can walk into it, but its gates back out, to Gothic and to Camineet,
+  need the Road Pass, and the Passport only flies you to Paseo's spaceport,
+  whose way into Paseo needs the Road Pass too. Without it, only FLY, a
+  Transer or Return home gets you out. The logic never sends you there
+  without the Road Pass, so its shop and Passport office count only with it.
 - **A way out of a dungeon** is the Flute (never used up), or Myau's or
   Noah's EXIT spell. The Escaper only flees battles, and the Transer and FLY
   work only outside a dungeon. Medusa's Tower needs the Dungeon Key or a way
