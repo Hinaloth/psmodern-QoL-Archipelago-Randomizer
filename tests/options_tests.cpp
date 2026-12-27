@@ -647,6 +647,15 @@ void quality_of_life() {
  rig.tap({.right=true});rig.tap({.right=true});check(rig.menu.draft().dark_falz==50,"Dark Falz: 75%, then 50%");
  rig.tap({.right=true});rig.tap({.right=true});check(rig.menu.draft().dark_falz==100,"after 25% it wraps to 100%");
  rig.tap({.left=true});check(rig.menu.draft().dark_falz==25,"left goes back to 25%");
+ // Return home: an action confirmed twice after the first press; moving off
+ // the row cancels the confirmations.
+ rig.tap({.down=true});
+ check(rig.tap({.accept=true})==MenuAction::none && rig.tap({.accept=true})==MenuAction::none,"Return home asks twice");
+ rig.tap({.up=true});rig.tap({.down=true});
+ check(rig.tap({.accept=true})==MenuAction::none && rig.tap({.accept=true})==MenuAction::none,"moving off the row starts over");
+ check(rig.tap({.accept=true})==MenuAction::return_home,"the third press sends the party home");
+ check(rig.tap({.accept=true})==MenuAction::none,"and the confirmations start over");
+ rig.tap({.right=true});
  rig.tap({.down=true});
  check(rig.tap({.accept=true})==MenuAction::apply,"Quality of life has its Save");
  rig.menu.shared_saved();
@@ -727,6 +736,9 @@ void options_frames(const std::filesystem::path& output) {
   quality.tap({.down=true});render(quality,"pitfalls");
   MenuRig falz({.door_keys=true,.hover_button=true,.dark_falz=50});falz.tap({.down=true});falz.tap({.down=true});falz.tap({.down=true});
   falz.tap({.accept=true});for(int n=0;n<6;++n)falz.tap({.down=true});render(falz,"dark-falz");
+  falz.tap({.down=true});render(falz,"return-home");
+  falz.tap({.accept=true});render(falz,"return-home-confirm");
+  falz.tap({.accept=true});render(falz,"return-home-sure");
  }
 }
 

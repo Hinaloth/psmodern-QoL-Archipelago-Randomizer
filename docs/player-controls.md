@@ -105,11 +105,11 @@ Recording mode disables Options. The scene and music continue behind the window.
 | **Picture and sound** | [Widescreen](#options-widescreen), [Picture filter](#crt-tv) and [Music and effects](#sound) |
 | **Gameplay** | Random encounters (0, 25, 50, 100, 200%), Experience (100, 150, 200, 300, 400%), Meseta (Same as EXP, 100, 200, 400, 800%), [Automap](#automap) and [Game windows](#enhanced-interface) |
 | **Controls** | Key and button [remapping](#opening-the-controls-screen) |
-| **Quality of life** | Door keys, Menu cursor, Hover button, Revealed map, Fake walls, Pitfalls and Dark Falz (below) |
+| **Quality of life** | Door keys, Menu cursor, Hover button, Revealed map, Fake walls, Pitfalls, Dark Falz and Return home (below) |
 
-**Quality of life** (on the randomizer branch) holds six switches, and on
-the Archipelago branch also the Dark Falz setting, all off (or at 100%) by
-default, which leave the game as the original then:
+**Quality of life** holds six switches and the Dark Falz setting, all off
+(or at 100%) by default, which leave the game as the original then, and the
+Return home action:
 
 | Option | Values | What it does |
 | --- | --- | --- |
@@ -120,6 +120,7 @@ default, which leave the game as the original then:
 | Fake walls | Off, On | The automap draws a fake wall it shows (one you have seen, or any on the floor with Revealed map) hatched, and adds a Fake wall row to its legend; once you walk through it, it shows as an open passage. Off draws it as a wall until you walk through it. |
 | Pitfalls | Off, On | The automap draws a pitfall it shows (one you have seen, or any on the floor with Revealed map) as a pit before you fall through it. Off draws it as floor until you fall through it, as the original map knowledge would. |
 | Dark Falz | 100%, 75%, 50%, 25% | Dark Falz's HP (and his maximum HP) and attack are set to that share of the cartridge's, rounded down and never below 1, when his fight is prepared; his defense, magic and every other enemy stay as they are. 100% is the original game. |
+| Return home | an action | Press confirm three times (the row asks "Confirm?", then "Sure?"; moving off it or backing out starts over): the menu closes, and the party leaves any dungeon and lands in Camineet, by Alis's home, where FLY or the Transer sets it down, on foot. It stacks the effects of EXIT and FLY with no message, so it works anywhere the Options menu opens, a dungeon or not. A way out of a softlock, such as Medusa's Tower without the key or the floating castle after Lassic. It changes nothing in the game until you use it. |
 
 `100%` is the cartridge rate. `0%` turns off random encounters. Story and fixed
 fights still occur. **Same as EXP** keeps battle money linked to experience,

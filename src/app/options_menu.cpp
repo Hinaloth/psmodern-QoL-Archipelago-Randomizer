@@ -133,12 +133,14 @@ namespace {
 using retro::text;
 using namespace settings_style;
 
-enum class Setting { encounters,rewards,meseta,map,widescreen,windows,sound,crt,save,door_keys,cursor,hover,revealed,fake_walls,pitfalls,dark_falz };
+enum class Setting { encounters,rewards,meseta,map,widescreen,windows,sound,crt,save,door_keys,cursor,hover,revealed,fake_walls,pitfalls,dark_falz,return_home };
 constexpr std::array gameplay{Setting::encounters,Setting::rewards,Setting::meseta,Setting::map,Setting::windows,Setting::save};
 constexpr std::array picture_sound{Setting::widescreen,Setting::crt,Setting::sound,Setting::save};
 // Quality of life (the randomizer branch), a fifth category before Controls,
 // which stays last (up from the first category still reaches it).
-constexpr std::array quality{Setting::door_keys,Setting::cursor,Setting::hover,Setting::revealed,Setting::fake_walls,Setting::pitfalls,Setting::dark_falz,Setting::save};
+// Return home is an action, not a setting: confirmed twice, it closes the menu
+// and the party goes home (app/return_home.h).
+constexpr std::array quality{Setting::door_keys,Setting::cursor,Setting::hover,Setting::revealed,Setting::fake_walls,Setting::pitfalls,Setting::dark_falz,Setting::return_home,Setting::save};
 constexpr unsigned categories=5;
 std::span<const Setting> rows(OptionsPage page) {
     if(page==OptionsPage::gameplay)return gameplay;
@@ -154,8 +156,8 @@ std::string_view category(unsigned index,Language language) {
     return language==Language::portuguese ? pt.at(index) : en.at(index);
 }
 std::string_view category_help(unsigned index,Language language) {
-    constexpr std::array<std::string_view,categories> en{"Cartridge text and community scripts","Widescreen, filter and audio","Fights, rewards, automap and game windows","Doors, cursor, Hovercraft, map, Dark Falz","Keyboard and controller"};
-    constexpr std::array<std::string_view,categories> pt{"Cartucho e traduções da comunidade","Tela larga, filtro de imagem e áudio","Combates, recompensas, mapa e janelas","Portas, cursor, Hovercraft, mapa, Falz","Teclado e controle"};
+    constexpr std::array<std::string_view,categories> en{"Cartridge text and community scripts","Widescreen, filter and audio","Fights, rewards, automap and game windows","Doors, cursor, Hovercraft, map, Falz, home","Keyboard and controller"};
+    constexpr std::array<std::string_view,categories> pt{"Cartucho e traduções da comunidade","Tela larga, filtro de imagem e áudio","Combates, recompensas, mapa e janelas","Portas, cursor, Hovercraft, mapa, Falz, casa","Teclado e controle"};
     return language==Language::portuguese ? pt.at(index) : en.at(index);
 }
 std::string_view label(Setting row,Language language) {
@@ -176,11 +178,17 @@ std::string_view label(Setting row,Language language) {
     case Setting::fake_walls:return localized(language,"Fake walls","Paredes falsas");
     case Setting::pitfalls:return localized(language,"Pitfalls","Alçapões");
     case Setting::dark_falz:return "Dark Falz";
+    case Setting::return_home:return localized(language,"Return home","Voltar para casa");
     }
     return {};
 }
-std::string_view help(Setting row,Language language,bool script,SoundAvailability sound) {
+// `confirm`: how many times Return home has been confirmed (0 to 2).
+std::string_view help(Setting row,Language language,bool script,SoundAvailability sound,unsigned confirm=0) {
     switch(row) {
+    case Setting::return_home:
+        if(confirm==1)return localized(language,"Confirm again to go home.","Confirme de novo para voltar.");
+        if(confirm==2)return localized(language,"Last time: the party goes home.","Última vez: o grupo volta para casa.");
+        return localized(language,"Takes the party out of any dungeon\nto Alis's home in Camineet.","Tira o grupo de qualquer masmorra\ne o leva à casa de Alis, em Camineet.");
     case Setting::encounters:return localized(language,"100% is the cartridge rate.\n0% turns off random encounters.","100% é a frequência do cartucho.\n0% desliga os encontros aleatórios.");
     case Setting::rewards:return localized(language,"Experience per fight.\n100% is the cartridge rate.","Experiência por combate.\n100% é o valor do cartucho.");
     case Setting::meseta:return localized(language,"Battle money. Choose a fixed rate\nor match experience.","Dinheiro por combate. Taxa fixa\nou igual à experiência.");
@@ -205,9 +213,11 @@ std::string_view help(Setting row,Language language,bool script,SoundAvailabilit
     }
     return {};
 }
-std::string value(Setting row,const OptionsValues& draft,Language language,bool script,SoundAvailability sound) {
+std::string value(Setting row,const OptionsValues& draft,Language language,bool script,SoundAvailability sound,unsigned confirm=0) {
     const auto on_off=[&](bool on) { return on ? localized(language,"On","Ligado") : localized(language,"Off","Desligado"); };
     switch(row) {
+    case Setting::return_home:
+        return std::string(confirm==1 ? localized(language,"Confirm?","Confirmar?") : confirm==2 ? localized(language,"Sure?","Certeza?") : localized(language,"Go","Ir"));
     case Setting::encounters:return std::to_string(draft.rates.encounter_percent)+"%";
     case Setting::rewards:return std::to_string(draft.rates.experience_percent)+"%";
     case Setting::meseta:
@@ -310,7 +320,7 @@ void OptionsMenu::open(OptionsValues values,bool pending,LanguagePreference lang
     go_home();
 }
 void OptionsMenu::go_home() {
-    page_=OptionsPage::home;selected_=category_;draft_=saved_;
+    page_=OptionsPage::home;selected_=category_;draft_=saved_;confirm_=0;
     failed_=partial_=applied_=false;
     navigation_.reset();
 }
@@ -344,7 +354,7 @@ MenuAction OptionsMenu::update(const MenuInput& input,double now) {
     if(!visible_)return MenuAction::none;
     const auto key=navigation_.poll(input,now);
     if(key.toggle || (key.cancel && page_==OptionsPage::home))return MenuAction::close;
-    if(key.cancel) { go_home();return MenuAction::none; }
+    if(key.cancel) { confirm_=0;go_home();return MenuAction::none; }
     if(page_==OptionsPage::home) {
         if(key.up || key.down) { selected_=category_=cycle(selected_,categories,key.down);return MenuAction::none; }
         if(!key.accept)return MenuAction::none;
@@ -356,9 +366,16 @@ MenuAction OptionsMenu::update(const MenuInput& input,double now) {
         return MenuAction::none;
     }
     const auto visible_rows=rows(page_);
-    if(key.up || key.down) { selected_=cycle(selected_,static_cast<unsigned>(visible_rows.size()),key.down);return MenuAction::none; }
+    if(key.up || key.down) { confirm_=0;selected_=cycle(selected_,static_cast<unsigned>(visible_rows.size()),key.down);return MenuAction::none; }
     const auto setting=visible_rows[selected_];
     if(setting==Setting::save && key.accept) { applied_=false;return MenuAction::apply; }
+    if(setting==Setting::return_home) {
+        // Two confirmations after the first press; anything else cancels.
+        if(!key.accept) { if(key.left || key.right) confirm_=0;return MenuAction::none; }
+        if(confirm_<2) { ++confirm_;return MenuAction::none; }
+        confirm_=0;
+        return MenuAction::return_home;
+    }
     if(!key.left && !key.right && !key.accept)return MenuAction::none;
     const bool next=key.right || key.accept;
     switch(setting) {
@@ -382,7 +399,7 @@ MenuAction OptionsMenu::update(const MenuInput& input,double now) {
             draft_.sound=draft_.sound==SoundPreference::fm ? SoundPreference::psg : SoundPreference::fm;
         break;
     case Setting::crt:draft_.crt=!draft_.crt;break;
-    case Setting::save:break;
+    case Setting::save:case Setting::return_home:break;
     }
     failed_=false;
     return MenuAction::none;
@@ -405,17 +422,22 @@ void OptionsMenu::render(std::span<std::uint32_t> pixels,Language language) cons
         const bool script=uses_enhanced_text(language_);
         // Seven or eight rows (Quality of life) sit closer together to keep
         // the help clear.
-        const int spacing=visible_rows.size()<=5 ? 19 : visible_rows.size()==6 ? 16 : visible_rows.size()==7 ? 14 : 12;
+        // Nine (Quality of life with Return home) start a line higher and push
+        // the help down a few lines of pixels.
+        const bool nine=visible_rows.size()>=9;
+        const int spacing=visible_rows.size()<=5 ? 19 : visible_rows.size()==6 ? 16 : visible_rows.size()==7 ? 14 : visible_rows.size()==8 ? 12 : 11;
+        const int top=nine ? 33 : 34, list_end=nine ? 131 : 127;
         for(unsigned i=0;i<visible_rows.size();++i) {
-            const int y=34+spacing*int(i);
+            const int y=top+spacing*int(i);
             if(i==selected_)highlight(pixels,y);
             const auto setting=visible_rows[i];
             text(pixels,25,y,label(setting,language),i==selected_ ? gold : retro::white);
-            text(pixels,231,y,value(setting,draft_,language,script,sound_availability_),muted,retro::Align::right);
-            if(i+1<visible_rows.size())retro::divider(pixels,19,y+(spacing==19 ? 13 : spacing-4),218,rule);
+            text(pixels,231,y,value(setting,draft_,language,script,sound_availability_,confirm_),
+                 setting==Setting::return_home && confirm_ ? gold : muted,retro::Align::right);
+            if(i+1<visible_rows.size())retro::divider(pixels,19,y+(spacing==19 ? 13 : nine ? spacing-2 : spacing-4),218,rule);
         }
-        retro::divider(pixels,18,127,220,edge);
-        paragraph(pixels,135,help(visible_rows[selected_],language,script,sound_availability_));
+        retro::divider(pixels,18,list_end,220,edge);
+        paragraph(pixels,list_end+8,help(visible_rows[selected_],language,script,sound_availability_,confirm_));
         if(failed_)paragraph(pixels,158,partial_ ?
             localized(language,"Some changes saved. Retry the rest.","Parte foi salva. Tente salvar o restante.") :
             localized(language,"Save failed. Please retry.","Falha ao salvar. Tente novamente."),1,gold);

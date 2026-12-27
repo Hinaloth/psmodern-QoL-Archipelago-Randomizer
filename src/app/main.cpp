@@ -485,6 +485,11 @@ int play(const SessionRoms& session,Display* launcher_display,const std::optiona
                     report_slow("save-options",began,frames);
                 } else if(action==MenuAction::close) {
                     menu.close();driver.close_menu();release.consume();
+                } else if(action==MenuAction::return_home) {
+                    // Confirmed twice: the menu closes and the party goes home
+                    // at the next top of the main loop (app/return_home.h).
+                    driver.request_return_home();
+                    menu.close();driver.close_menu();release.consume();
                 } else if(action==MenuAction::controls) {
                     controls_screen.open(controller.bindings());
                 } else if(action==MenuAction::language) {

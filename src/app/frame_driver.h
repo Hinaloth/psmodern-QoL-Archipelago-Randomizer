@@ -209,6 +209,11 @@ public:
     void request_pitfalls(bool on) { store_.request_pitfalls(on); }
     unsigned dark_falz_option() const { return store_.dark_falz_preference(); }
     void request_dark_falz(unsigned percent) { store_.request_dark_falz(percent); }
+    // Return home (Options, Quality of life, confirmed twice): at the next top
+    // of the main loop (00:00AF) in a walking mode, the party leaves any
+    // dungeon and lands in Camineet as FLY sends it there; see go_home().
+    void request_return_home() { return_home_=true; }
+    bool return_home_pending() const { return return_home_; }
     const game::Exploration* exploration() const { return tracker_ ? &tracker_->exploration() : nullptr; }
     const game::DungeonTables* dungeon_tables() const { return tables_.get(); }
     // The view built once when a map hold began, until the next one.
@@ -301,6 +306,7 @@ private:
     void track(std::uint16_t pc);
     void log(MapEvent event) { if(map_log_)map_log_->push_back(std::move(event)); }
     std::shared_ptr<const Memory::Rom> rom_;
+    bool return_home_=false;
     std::array<std::shared_ptr<const Memory::Rom>,2> language_roms_;
     std::array<std::optional<Machine::RomReplacement>,2> replacements_;
     RomVersion source_version_=RomVersion::us_rev_a;

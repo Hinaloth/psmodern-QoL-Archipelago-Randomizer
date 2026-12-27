@@ -77,7 +77,7 @@ void paragraph(std::span<std::uint32_t> pixels,int y,std::string_view message,
 }
 
 enum class OptionsPage { home, picture_sound, gameplay, quality };
-enum class MenuAction { none,apply,close,controls,language };
+enum class MenuAction { none,apply,close,controls,language,return_home };
 enum class SoundAvailability { available,no_rom,failed };
 struct OptionsValues {
     game::Options rates{};
@@ -122,7 +122,7 @@ private:
     OptionsValues saved_,draft_;
     SettingsNavigation navigation_;
     OptionsPage page_=OptionsPage::home;
-    unsigned category_=0,selected_=0;
+    unsigned category_=0,selected_=0,confirm_=0;   // confirm_: Return home's confirmations so far
     LanguagePreference language_=LanguagePreference::native;
     SoundAvailability sound_availability_=SoundAvailability::no_rom;
     bool visible_=false,pending_=false,failed_=false,partial_=false,applied_=false;

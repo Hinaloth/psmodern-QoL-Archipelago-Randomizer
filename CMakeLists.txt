@@ -144,7 +144,7 @@ if(NOT ANDROID)
   endif()
 endif()
 configure_file(cmake/PSModernVersion.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/PSModernVersion.h @ONLY)
-add_library(psmodern_app src/app/host.cpp src/app/touch_controls.cpp src/app/settings.cpp src/app/rom_list.cpp src/app/rom_import.cpp src/app/start_screen.cpp src/app/randomizer_screen.cpp src/app/save_store.cpp src/app/save_times.cpp src/app/frame_driver.cpp src/app/wide_view.cpp src/app/tempo_audio.cpp src/app/options_menu.cpp src/app/dark_falz.cpp
+add_library(psmodern_app src/app/host.cpp src/app/touch_controls.cpp src/app/settings.cpp src/app/rom_list.cpp src/app/rom_import.cpp src/app/start_screen.cpp src/app/randomizer_screen.cpp src/app/save_store.cpp src/app/save_times.cpp src/app/frame_driver.cpp src/app/wide_view.cpp src/app/tempo_audio.cpp src/app/options_menu.cpp src/app/dark_falz.cpp src/app/return_home.cpp
   src/app/automap_store.cpp src/app/automap_screen.cpp src/app/bindings.cpp src/app/controls_screen.cpp
   src/app/language.cpp src/app/session_roms.cpp src/app/localization.cpp src/app/language_screen.cpp src/app/shared_save.cpp
   src/app/clean_background.cpp src/app/retro_font.cpp src/app/retro_screen.cpp src/app/retro_field_motion.cpp src/app/retro_helpers.cpp src/app/retro_play_text.cpp src/app/retro_cartridge.cpp src/app/retro_text.cpp src/app/retro_windows.cpp src/app/retro_menu_motion.cpp
@@ -656,6 +656,19 @@ if(BUILD_TESTING)
         add_test(NAME rom_${region}_menu_cursor_session COMMAND psmodern_menu_cursor_session "${PSMODERN_ROM_${region}}"
                  "${CMAKE_CURRENT_SOURCE_DIR}/recordings/${_cursor_dir}" "${CMAKE_CURRENT_BINARY_DIR}/menu-cursor-${_cursor_dir}")
         set_tests_properties(rom_${region}_menu_cursor_session PROPERTIES SKIP_RETURN_CODE 77 LABELS "rom;fast")
+      endif()
+    endforeach()
+  endif()
+  # Return home (Options, Quality of life) in the real frame driver, from a town and from a dungeon.
+  add_executable(psmodern_return_home_session tests/return_home_session.cpp)
+  target_link_libraries(psmodern_return_home_session PRIVATE psmodern_app psmodern_replay)
+  if(PSMODERN_ROM_TESTS)
+    foreach(region US BR)
+      if(PSMODERN_ROM_${region})
+        string(TOLOWER "${region}" _home_dir)
+        add_test(NAME rom_${region}_return_home_session COMMAND psmodern_return_home_session "${PSMODERN_ROM_${region}}"
+                 "${CMAKE_CURRENT_SOURCE_DIR}/recordings/${_home_dir}" "${CMAKE_CURRENT_BINARY_DIR}/return-home-${_home_dir}")
+        set_tests_properties(rom_${region}_return_home_session PROPERTIES SKIP_RETURN_CODE 77 LABELS "rom;fast")
       endif()
     endforeach()
   endif()

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frame_driver.h"
 #include "app/dark_falz.h"
+#include "app/return_home.h"
 #include "rando/patch.h"
 #include "app/host.h"
 #include "app/retro_screen.h"
@@ -1054,6 +1055,10 @@ FrameOutput FrameDriver::run(const FrameInput& input,bool last_in_batch) {
             }
         }
         if(options_pending() && pc==0x00af && mapping==Memory::Mapping{Memory::Kind::rom,0}) { top_level("options activation");activate(chosen_); }
+        if(return_home_ && pc==0x00af && mapping==Memory::Mapping{Memory::Kind::rom,0}) {
+            const auto mode=machine_->peek(0xc202)&31;
+            if(mode==9 || mode==11) { top_level("return home");return_home_=false;MachineRam ram(*machine_);go_home(ram,*rom_); }
+        }
         return {};
     };
     auto supplied=effective_interface()==InterfaceMode::enhanced ? retro_text_.input(rando_input,machine_->peek(0xc212)!=0) : rando_input;
@@ -1191,6 +1196,7 @@ std::optional<std::string> FrameDriver::power_cycle() {
     retro_shown_={};
     machine_=std::make_unique<Machine>(rom_,machine_->memory().cartridge_ram());
     walk_floor_.reset();walking_update_=false;exploration_wait_.reset();menu_request_.reset();menu_active_=menu_closing_=menu_cancel_seen_=false;
+    return_home_=false;
     tempo_audio_.reset();audio_failed_=tempo_consumed_tick_=false;sound_request_.reset();speed_=1;
     reset_fm();
     if(tracker_) { tracker_->reset();log({MapEvent::Kind::reset,0}); }
