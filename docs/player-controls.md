@@ -527,8 +527,8 @@ one running copy of PSModern can use a save at a time.
 
 **RANDOMIZER** on the start screen, under PLAY, starts a randomized game.
 Its screen shows the seed (type digits and Backspace, or step it with Left and
-Right), **New random seed**, the settings below, **Start**, **Open seeds
-folder** and **Back**.
+Right), **New random seed** and the settings below, with **Start**, **Seeds
+folder** and **Back** along its bottom.
 
 - **Progressive companions:** Myau, Odin and Noah become items hidden like
   any other, and their join events give items instead. A companion found in

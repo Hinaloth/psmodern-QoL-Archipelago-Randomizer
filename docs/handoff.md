@@ -166,6 +166,8 @@ offline keeping.
   caves and Dezoris (`by_land` in `motavia_far`); Sopia and the lake's island
   stay on the ship or the Hovercraft (`gate::sopia`).
 - Item colours: progression gold, useful blue, filler grey, trap red.
+- The Randomizer and Archipelago screens use the settings windows' look
+  (`settings_style`), their actions in the footer as on the Language screen.
 - apworld 1.2.0 and pack 1.2.0 for the new logic (new fingerprint: rooms must
   be generated with 1.2.0).
 

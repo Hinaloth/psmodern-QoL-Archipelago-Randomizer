@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/randomizer_screen.h"
+#include "app/options_menu.h"
 #include "app/retro_font.h"
 #include <algorithm>
 #include <array>
@@ -106,10 +107,13 @@ std::uint64_t RandomizerScreen::random_seed() {
 }
 
 void RandomizerScreen::render(std::span<std::uint32_t> pixels, Language language, bool save_exists) const {
+    using namespace settings_style;
     const bool br=language==Language::portuguese;
     std::fill(pixels.begin(),pixels.end(),retro::black);
-    retro::box(pixels,4,3,248,186);
-    retro::text(pixels,128,10,br ? "Aleatorizador" : "Randomizer",retro::gold,retro::Align::center);
+    // The settings windows' look (options_menu.h): nine rows above the help,
+    // the actions in the footer, as on the Language screen.
+    frame(pixels);
+    heading(pixels,br ? "Aleatorizador" : "Randomizer");
     const auto s=settings();
     const std::array<std::string,row_count> labels{
         br ? "Semente" : "Seed",
@@ -122,7 +126,7 @@ void RandomizerScreen::render(std::span<std::uint32_t> pixels, Language language
         br ? "Baús vazios" : "Empty chests",
         br ? "EXP como item" : "XP as Item",
         br ? "Começar" : "Start",
-        br ? "Abrir pasta das sementes" : "Open seeds folder",
+        br ? "Pasta das sementes" : "Seeds folder",
         br ? "Voltar" : "Back"};
     std::array<std::string,row_count> values{};
     values[seed]=digits_.empty() ? "_" : digits_+(selected_==seed ? "_" : "");
@@ -135,18 +139,16 @@ void RandomizerScreen::render(std::span<std::uint32_t> pixels, Language language
                   s.empty_chests==rando::EmptyChests::shuffled ? (br ? "Misturados" : "Shuffled") :
                                                                  (br ? "Preenchidos" : "Filled");
     values[xp]=!s.xp_items ? (br ? "Não" : "Off") : s.xp_max ? (br ? "Máximo" : "Max") : (br ? "Sim" : "On");
-    int y=24;
-    for (unsigned row=0;row<row_count;++row) {
-        if (row==folder && !show_folder_) continue;
-        if (row==start) y+=6;                                        // a little space before the actions
+    constexpr int top=33, spacing=11, list_end=131;
+    for (unsigned row=seed;row<start;++row) {
+        const int y=top+spacing*int(row);
         const bool on=row==selected_;
-        const auto colour=!selectable(row) ? retro::grey : on ? retro::gold : retro::white;
-        if (on) retro::text(pixels,14,y,"▸",retro::gold);
-        retro::text(pixels,25,y,labels[row],colour);
-        if (!values[row].empty()) retro::text(pixels,240,y,values[row],on ? retro::gold : retro::cyan,retro::Align::right);
-        y+=10;
+        if (on) highlight(pixels,y);
+        retro::text(pixels,25,y,labels[row],on ? gold : retro::white);
+        retro::text(pixels,231,y,values[row],on ? gold : muted,retro::Align::right);
+        if (row+1<start) retro::divider(pixels,19,y+spacing-2,218,rule);
     }
-    retro::divider(pixels,14,y+2,228);
+    retro::divider(pixels,18,list_end,220,edge);
     const char* status;
     if (missing_seed_) status=br ? "Digite um número de semente." : "Type a seed number.";
     else if (selected_==companions) status=br ? "Myau, Odin e Noah viram itens." : "Myau, Odin and Noah become items.";
@@ -161,9 +163,26 @@ void RandomizerScreen::render(std::span<std::uint32_t> pixels, Language language
     else if (selected_==seed) status=br ? "Digite números, ou Esquerda/Direita." : "Type digits, or Left/Right to step.";
     else if (save_exists) status=br ? "Esta semente já tem um save: Começar continua." : "This seed has a save: Start continues it.";
     else status=br ? "Toda semente pode ser terminada." : "Every seed can be finished.";
-    retro::text(pixels,14,y+8,status,retro::cyan);
+    paragraph(pixels,list_end+8,status,2,missing_seed_ ? gold : muted);
     std::string folder_line=(br ? "Pasta: randomizer/" : "Folder: randomizer/")+s.text();
-    if (retro::text_width(folder_line)>228) folder_line="randomizer/"+s.text();      // the longest settings
-    retro::text(pixels,14,y+22,folder_line,retro::grey);
+    if (retro::text_width(folder_line)>216) folder_line="randomizer/"+s.text();      // the longest settings
+    if (retro::text_width(folder_line)>216) {                                        // and the longest seeds: the end shown
+        folder_line="..."+folder_line;
+        while (retro::text_width(folder_line)>216) folder_line.erase(3,1);
+    }
+    retro::text(pixels,20,158,folder_line,edge);
+    retro::divider(pixels,18,169,220,edge);
+    // Start and the folder from the left, Back on the right.
+    int x=16;
+    for (unsigned row=start;row<back;++row) {
+        if (!selectable(row)) continue;
+        const int w=retro::text_width(labels[row])+16;
+        if (row==selected_) highlight(pixels,176,x,w);
+        retro::text(pixels,x+9,176,labels[row],row==selected_ ? gold : retro::white);
+        x+=w+4;
+    }
+    const int w=retro::text_width(labels[back])+16;
+    if (selected_==back) highlight(pixels,176,240-w,w);
+    retro::text(pixels,232,176,labels[back],selected_==back ? gold : muted,retro::Align::right);
 }
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ap/app/archipelago_screen.h"
+#include "app/options_menu.h"
 #include "app/retro_font.h"
 #include <algorithm>
 #include <array>
@@ -189,53 +190,69 @@ ArchipelagoScreen::Result ArchipelagoScreen::update(const app::MenuInput& input)
 
 void ArchipelagoScreen::render(std::span<std::uint32_t> pixels, app::Language language) const {
     namespace retro=app::retro;
+    using namespace app::settings_style;
     const bool br=language==app::Language::portuguese;
     std::fill(pixels.begin(),pixels.end(),retro::black);
-    retro::box(pixels,4,3,248,186);
-    retro::text(pixels,128,10,"Archipelago",retro::gold,retro::Align::center);
+    // The settings windows' look (options_menu.h): the fields and the two
+    // ways to play as rows, the folder and Back in the footer.
+    frame(pixels);
+    heading(pixels,"Archipelago");
     const std::array<const char*,row_count> labels{
         br ? "Servidor" : "Server",
         br ? "Nome do slot" : "Slot name",
         br ? "Senha" : "Password",
         br ? "Conectar" : "Connect",
         br ? "Jogar offline (último slot)" : "Play offline (last slot)",
-        br ? "Abrir pasta dos slots" : "Open slots folder",
+        br ? "Pasta dos slots" : "Slots folder",
         br ? "Voltar" : "Back"};
-    int y=28;
-    for(unsigned row=0;row<row_count;++row) {
+    // The rule under the list follows the last row (Play offline shows only
+    // with a last slot); the boxes end with the row rules.
+    constexpr int top=34, spacing=19, field_x=92, field_w=145;
+    int y=top;
+    for(unsigned row=server;row<folder;++row) {
         if(!selectable(row)) continue;
-        if(row==connect) y+=8;
         const bool on=row==selected_;
-        if(on) retro::text(pixels,14,y,"▸",retro::gold);
-        retro::text(pixels,25,y,labels[row],on ? retro::gold : retro::white);
-        y+=10;
+        if(on) highlight(pixels,y,16,row<=password ? field_x-18 : 224);
+        retro::text(pixels,25,y,labels[row],on ? gold : retro::white);
         if(row<=password) {
-            // The field on a line of its own, its end shown when it is long.
+            // The field in its own box, its end shown when it is long.
+            fill(pixels,field_x,y-3,field_w,12,inset);
             std::string shown=row==password ? std::string(fields_[row].size(),'*') : fields_[row];
             if(on && !connection_) shown+="_";
-            while(retro::text_width(shown)>214 && !shown.empty())
+            while(retro::text_width(shown)>field_w-8 && !shown.empty())
                 shown.erase(0,retro::glyph_bytes(shown));
-            retro::text(pixels,32,y,shown,on ? retro::gold : retro::cyan);
-            y+=13;
+            retro::text(pixels,field_x+4,y,shown,on ? gold : muted);
         }
+        if(row+1<folder && selectable(row+1)) retro::divider(pixels,19,y+13,218,rule);
+        y+=spacing;
     }
-    retro::divider(pixels,14,y+2,228);
+    const int list_end=y-spacing+17;
+    retro::divider(pixels,18,list_end,220,edge);
     std::string status;
-    std::uint32_t colour=retro::cyan;
+    std::uint32_t colour=muted;
     if(connection_)
         status=connection_->phase()==Connection::Phase::scouting ? (br ? "Lendo os locais do slot..." : "Reading the slot's locations...") :
                                                                    (br ? "Conectando... (Esc cancela)" : "Connecting... (Esc cancels)");
     else if(!status_.empty()) {
         status=br ? portuguese(status_) : status_;
         if(last_) status+=br ? " Você pode jogar offline." : " You can play offline.";
-        colour=retro::gold;
+        colour=gold;
     }
-    else if(missing_) status=br ? "Digite o servidor e o nome do slot." : "Type the server and the slot name.";
+    else if(missing_) { status=br ? "Digite o servidor e o nome do slot." : "Type the server and the slot name."; colour=gold; }
     else if(selected_<=password) status=br ? "Digite no teclado; Ctrl+V cola." : "Type on the keyboard; Ctrl+V pastes.";
     else if(selected_==offline)
         status=br ? "Locais e itens esperam no disco até o servidor voltar." : "Checks and items wait on disk until the server is back.";
     else status=br ? "O jogo reconecta sozinho se a conexão cair." : "The game reconnects by itself if the link drops.";
-    int line_y=y+8;
-    for(const auto& line:retro::wrap(status,228)) { retro::text(pixels,14,line_y,line,colour); line_y+=11; }
+    // As many lines as fit above the footer: three, or five without Play offline.
+    paragraph(pixels,list_end+8,status,unsigned((160-(list_end+8))/11+1),colour);
+    retro::divider(pixels,18,169,220,edge);
+    if(selectable(folder)) {
+        const int w=retro::text_width(labels[folder])+16;
+        if(selected_==folder) highlight(pixels,176,16,w);
+        retro::text(pixels,25,176,labels[folder],selected_==folder ? gold : retro::white);
+    }
+    const int w=retro::text_width(labels[back])+16;
+    if(selected_==back) highlight(pixels,176,240-w,w);
+    retro::text(pixels,232,176,labels[back],selected_==back ? gold : muted,retro::Align::right);
 }
 }
